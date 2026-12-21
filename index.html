@@ -66,7 +66,9 @@ tr:hover .openhint{opacity:1}
 input.cell{border:0;background:transparent;outline:none;width:100%;padding:2px 0;min-width:170px}
 input.cell::placeholder{color:#c8c8c3}
 input.cell:focus{background:#fff;box-shadow:0 0 0 2px #e3ebfd;border-radius:4px}
-input.date{min-width:120px;color:var(--ink)}
+input.date{min-width:120px;color:var(--ink);cursor:pointer}
+input.date::-webkit-calendar-picker-indicator{cursor:pointer}
+[data-act],.c-tags,.c-tags *{cursor:pointer}
 input.date.overdue{color:#b3261e;font-weight:500}
 .prog{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--muted);white-space:nowrap}
 .prog .b{width:54px;height:5px;border-radius:9px;background:#efefec;overflow:hidden}
@@ -285,6 +287,7 @@ $('#tbody').addEventListener('click',e=>{
 });
 $('#tbody').addEventListener('input',e=>{const f=e.target.dataset.f;if(!f)return;const p=byId(e.target.closest('tr').dataset.id);p[f]=e.target.value;saveSoon(p)});
 $('#tbody').addEventListener('change',e=>{if(e.target.dataset.f==='due')render()});
+document.addEventListener('click',e=>{const d=e.target.closest('input.date');if(d&&d.showPicker)try{d.showPicker()}catch{}});
 $('#tbody').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('input.cell'))e.target.blur()});
 
 /* ---------- popups ---------- */
