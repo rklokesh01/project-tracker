@@ -58,13 +58,15 @@ tbody tr:hover td{background:var(--hover)}
 tr:hover .openhint{opacity:1}
 .ext{margin-left:6px;color:var(--muted);text-decoration:none;font-size:12px}
 .ext:hover{color:var(--accent)}
-.chip{display:inline-flex;align-items:center;gap:6px;padding:2px 9px;border-radius:999px;font-size:12.5px;font-weight:500;white-space:nowrap;cursor:pointer;line-height:1.55}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:3px 11px;border-radius:999px;font-size:12.5px;font-weight:500;white-space:nowrap;cursor:pointer;line-height:1.4}
+.chip.st{padding-left:9px}
 .chip.st::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
 .s-idea{background:#f1f1ef;color:#5f5f5a}.s-planned{background:#e8f0ff;color:#2457c5}.s-building{background:#fff3dc;color:#9a6200}
 .s-launched{background:#e4f5e9;color:#1d7a3a}.s-paused{background:#f2ecfb;color:#6b3fb5}.s-dropped{background:#fdecea;color:#b3261e}
 .pr-p1{background:#fdecea;color:#b3261e}.pr-p2{background:#fff3dc;color:#9a6200}.pr-p3{background:#f1f1ef;color:#6b6b66}
-.c-tags{min-width:160px}
-.c-tags .chip{margin:1px 4px 1px 0}
+.c-tags{min-width:210px}
+.c-tags{padding-top:5px;padding-bottom:5px}
+.c-tags .chip{margin:2px 6px 2px 0}
 .ph{color:#c2c2bd;font-size:12.5px}
 input.cell{border:0;background:transparent;outline:none;width:100%;padding:2px 0;min-width:170px}
 input.cell::placeholder{color:#c8c8c3}
@@ -90,7 +92,7 @@ input.date.overdue{color:#b3261e;font-weight:500}
 .addrow:hover{background:var(--hover);color:var(--ink)}
 /* menus */
 .menu{position:fixed;z-index:50;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.09),0 1px 3px rgba(0,0,0,.05);padding:5px;min-width:170px;max-height:320px;overflow:auto}
-.menu button{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;border:0;background:none;padding:6px 8px;border-radius:6px;cursor:pointer;text-align:left}
+.menu button{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;border:0;background:none;padding:7px 9px;border-radius:6px;cursor:pointer;text-align:left}
 .menu button:hover{background:var(--hover)}
 .menu .ck{color:var(--accent);font-size:12px}
 .menu input{width:100%;border:0;border-bottom:1px solid var(--line);outline:none;padding:6px 8px 8px;margin-bottom:4px}
@@ -107,7 +109,7 @@ input.date.overdue{color:#b3261e;font-weight:500}
 .ptitle::placeholder{color:#d0d0cb}
 .props{display:grid;grid-template-columns:130px 1fr;gap:2px 10px;margin:6px 0 18px;padding-bottom:16px;border-bottom:1px solid var(--line)}
 .props>label{color:var(--muted);padding:6px 0;font-size:13.5px}
-.props>div{padding:4px 0;display:flex;align-items:center;flex-wrap:wrap;gap:4px;min-height:32px}
+.props>div{padding:4px 0;display:flex;align-items:center;flex-wrap:wrap;gap:6px;min-height:32px}
 .props input.cell{min-width:0}
 .toolbar{position:sticky;top:0;background:rgba(255,255,255,.96);backdrop-filter:blur(6px);display:flex;gap:2px;padding:6px 0;margin-bottom:10px;z-index:3;flex-wrap:wrap;border-bottom:1px solid transparent}
 .toolbar button{border:0;background:none;border-radius:6px;padding:4px 8px;cursor:pointer;color:#55554f;min-width:30px;font-size:13.5px}
