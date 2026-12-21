@@ -41,6 +41,19 @@ h1{font-size:34px;font-weight:700;letter-spacing:-.02em;margin:0 0 2px;outline:n
 .fchip.on{border-color:var(--ink);color:var(--ink);background:var(--hover)}
 select.tagsel{border:1px solid var(--line);border-radius:8px;padding:6px 8px;background:#fff;outline:none}
 .tablewrap{overflow-x:auto;border-top:1px solid var(--line)}
+th{position:relative}
+.colgrip{position:absolute;top:0;right:-1px;width:9px;height:100%;cursor:col-resize;z-index:3;touch-action:none}
+.colgrip::after{content:"";position:absolute;left:6px;top:22%;bottom:22%;width:2px;border-radius:2px;background:transparent;transition:background .12s}
+thead:hover .colgrip::after{background:#dcdcd7}
+.colgrip:hover::after,.colgrip.on::after{background:var(--accent);top:0;bottom:0}
+body.resizing,body.resizing *{cursor:col-resize!important;user-select:none!important}
+table.fixed{table-layout:fixed;min-width:0}
+table.fixed td{overflow:hidden}
+table.fixed .openhint{display:none}
+table.fixed .pname{max-width:100%}
+table.fixed th{white-space:nowrap}
+table.fixed input.cell,table.fixed input.date{min-width:0}
+table.fixed .c-name,table.fixed .c-tags{min-width:0}
 table{width:100%;border-collapse:collapse;min-width:1000px}
 th{text-align:left;font-weight:500;color:var(--muted);font-size:12.5px;padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap;cursor:pointer;user-select:none}
 th:hover{color:var(--ink)}
@@ -165,7 +178,7 @@ tr:has(.rowdel.armed) .openhint{opacity:0}
     <button class="btn primary" id="newBtn">+ New project</button>
   </div>
   <div class="tablewrap">
-    <table>
+    <table id="tbl"><colgroup id="cols"></colgroup>
       <thead><tr id="thead"></tr></thead>
       <tbody id="tbody"></tbody>
     </table>
@@ -281,7 +294,8 @@ function rowHTML(p){
   <td class="muted">${ago(p.updated)}</td></tr>`;
 }
 function render(){
-  $('#thead').innerHTML=COLS.map(c=>`<th data-sort="${c.k}">${c.l}${sortKey===c.k?`<span class="arr">${sortDir>0?'▲':'▼'}</span>`:''}</th>`).join('');
+  $('#thead').innerHTML=COLS.map(c=>`<th data-sort="${c.k}">${c.l}${sortKey===c.k?`<span class="arr">${sortDir>0?'▲':'▼'}</span>`:''}<span class="colgrip" data-k="${c.k}" title="Drag to resize · double-click to reset"></span></th>`).join('');
+  applyColW();
   const list=filtered();
   $('#tbody').innerHTML=list.length?list.map(rowHTML).join(''):`<tr class="empty-row"><td colspan="8">${live().length?'No projects match these filters.':'No projects yet — click “+ New project” to add your first one.'}</td></tr>`;
   const L=live(),counts=STATUS.map(s=>[s,L.filter(p=>p.status===s.k).length]).filter(x=>x[1]&&['building','planned'].includes(x[0].k));
@@ -294,7 +308,21 @@ function render(){
 }
 const byId=id=>projects.find(p=>p.id===id);
 
-$('#thead').onclick=e=>{const th=e.target.closest('th');if(!th)return;const k=th.dataset.sort;if(sortKey===k)sortDir*=-1;else{sortKey=k;sortDir=1}render()};
+/* ---------- resizable columns (widths saved in this browser) ---------- */
+let colW=(()=>{try{return JSON.parse(localStorage.getItem('tracker-colw')||'null')}catch{return null}})(),noSortUntil=0;
+function applyColW(){const t=$('#tbl');
+  if(!colW){t.classList.remove('fixed');t.style.width='';$('#cols').innerHTML='';return}
+  t.classList.add('fixed');$('#cols').innerHTML=COLS.map(c=>`<col style="width:${colW[c.k]||120}px">`).join('');
+  t.style.width=COLS.reduce((a,c)=>a+(colW[c.k]||120),0)+'px'}
+$('#thead').addEventListener('pointerdown',e=>{const g=e.target.closest('.colgrip');if(!g)return;e.preventDefault();e.stopPropagation();
+  if(!colW){colW={};[...$('#thead').children].forEach((th,i)=>colW[COLS[i].k]=Math.ceil(th.getBoundingClientRect().width)+1)}
+  const k=g.dataset.k,x0=e.clientX,w0=colW[k];g.classList.add('on');document.body.classList.add('resizing');g.setPointerCapture(e.pointerId);
+  const mv=ev=>{colW[k]=Math.max(k==='name'?140:56,Math.round(w0+ev.clientX-x0));applyColW()};
+  const up=()=>{g.classList.remove('on');document.body.classList.remove('resizing');g.removeEventListener('pointermove',mv);g.removeEventListener('pointerup',up);
+    localStorage.setItem('tracker-colw',JSON.stringify(colW));noSortUntil=Date.now()+300};
+  g.addEventListener('pointermove',mv);g.addEventListener('pointerup',up)});
+$('#thead').addEventListener('dblclick',e=>{if(!e.target.closest('.colgrip'))return;colW=null;localStorage.removeItem('tracker-colw');applyColW();toast('Column widths reset')});
+$('#thead').onclick=e=>{const th=e.target.closest('th');if(!th||e.target.closest('.colgrip')||Date.now()<noSortUntil)return;const k=th.dataset.sort;if(sortKey===k)sortDir*=-1;else{sortKey=k;sortDir=1}render()};
 $('#fchips').onclick=e=>{const b=e.target.closest('.fchip');if(!b)return;statusFilter.has(b.dataset.k)?statusFilter.delete(b.dataset.k):statusFilter.add(b.dataset.k);render()};
 $('#tagsel').onchange=e=>{tagFilter=e.target.value;render()};
 $('#search').oninput=render;
