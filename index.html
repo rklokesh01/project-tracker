@@ -39,8 +39,16 @@ h1{font-size:34px;font-weight:700;letter-spacing:-.02em;margin:0 0 2px;outline:n
 .fchips{display:flex;gap:5px;flex-wrap:wrap}
 .fchip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:3px 10px;font-size:12.5px;cursor:pointer;color:var(--muted)}
 .fchip.on{border-color:var(--ink);color:var(--ink);background:var(--hover)}
-select.tagsel{border:1px solid var(--line);border-radius:8px;padding:6px 8px;background:#fff;outline:none}
-.tablewrap{overflow-x:auto;border-top:1px solid var(--line)}
+select.tagsel{-webkit-appearance:none;appearance:none;border:1px solid var(--line);border-radius:8px;padding:6px 32px 6px 12px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%238b8b86' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 12px center;outline:none;cursor:pointer;font-size:13px;color:var(--ink)}
+select.tagsel:hover{background-color:var(--hover)}
+select.tagsel:focus-visible{box-shadow:0 0 0 2px #e3ebfd}
+.tablewrap{overflow-x:auto;border-top:1px solid var(--line);scrollbar-width:none}
+.tablewrap::-webkit-scrollbar{display:none}
+.hbar{position:relative;height:10px;margin:14px auto 0;width:min(320px,60%);border-radius:999px;background:#f1f1ee;cursor:pointer;transition:background .15s}
+.hbar:hover{background:#e9e9e5}
+.hthumb{position:absolute;top:0;left:0;height:100%;border-radius:999px;background:#d6d6d1;cursor:grab;transition:background .15s}
+.hbar:hover .hthumb,.hthumb.drag{background:#b9b9b3}
+.hthumb.drag{cursor:grabbing}
 th{position:relative}
 .colgrip{position:absolute;top:0;right:-1px;width:9px;height:100%;cursor:col-resize;z-index:3;touch-action:none}
 .colgrip::after{content:"";position:absolute;left:6px;top:22%;bottom:22%;width:2px;border-radius:2px;background:transparent;transition:background .12s}
@@ -93,7 +101,7 @@ input.date.overdue{color:#b3261e;font-weight:500}
 .prog .b i{display:block;height:100%;background:#2fa35a;border-radius:9px}
 .muted{color:var(--muted);font-size:12.5px;white-space:nowrap}
 .empty-row td{padding:40px;text-align:center;color:var(--muted);cursor:default}
-.trashlink{border:0;background:none;color:var(--muted);font-size:12.5px;cursor:pointer;padding:8px 10px}
+.trashlink{display:block;border:0;background:none;color:var(--muted);font-size:12.5px;cursor:pointer;padding:6px 10px;margin-top:22px}
 .trashlink:hover{color:var(--ink)}
 .tlist{max-height:55vh;overflow:auto;margin:6px -6px 4px;border-top:1px solid var(--line)}
 .trow{display:flex;align-items:center;gap:10px;padding:9px 6px;border-bottom:1px solid var(--line)}
@@ -183,8 +191,9 @@ tr:has(.rowdel.armed) .openhint{opacity:0}
       <tbody id="tbody"></tbody>
     </table>
     <button class="addrow" id="addRow">+ New</button>
-    <button class="trashlink" id="trashLink" hidden></button>
   </div>
+  <div class="hbar" id="hbar" hidden><div class="hthumb" id="hthumb"></div></div>
+  <button class="trashlink" id="trashLink" hidden></button>
   <div class="foot" id="foot">Saved in this browser. Turn on GitHub sync (•••) to use it on all your devices, or Export a backup.</div>
 </div>
 
@@ -307,6 +316,32 @@ function render(){
   $('#tagsel').innerHTML=`<option value="">All tags</option>`+tags.map(t=>`<option ${t===tagFilter?'selected':''}>${esc(t)}</option>`).join('');
 }
 const byId=id=>projects.find(p=>p.id===id);
+
+/* ---------- custom horizontal scrollbar ---------- */
+{
+  const wrap=document.querySelector('.tablewrap'),bar=$('#hbar'),th=$('#hthumb');
+  const sync=()=>{const max=wrap.scrollWidth-wrap.clientWidth;bar.hidden=max<=1;if(max<=1)return;
+    const tw=Math.max(40,bar.clientWidth*wrap.clientWidth/wrap.scrollWidth);th.style.width=tw+'px';
+    th.style.transform=`translateX(${(bar.clientWidth-tw)*wrap.scrollLeft/max}px)`};
+  wrap.addEventListener('scroll',sync,{passive:true});addEventListener('resize',sync);
+  new ResizeObserver(sync).observe(wrap);new MutationObserver(()=>requestAnimationFrame(sync)).observe($('#tbl'),{childList:true,subtree:true,attributes:true,attributeFilter:['style','class']});
+  // Vertical wheel → horizontal scroll. On the bar: always. On the table: until it reaches the edge, then the page scrolls.
+  const wheel=(e,always)=>{if(e.ctrlKey||Math.abs(e.deltaX)>Math.abs(e.deltaY))return;const max=wrap.scrollWidth-wrap.clientWidth;if(max<=1)return;
+    const d=e.deltaMode===1?e.deltaY*16:e.deltaY,at=wrap.scrollLeft;
+    if(!always&&((d>0&&at>=max-1)||(d<0&&at<=0)))return;
+    e.preventDefault();wrap.scrollLeft=at+d};
+  bar.addEventListener('wheel',e=>wheel(e,true),{passive:false});
+  wrap.addEventListener('wheel',e=>{if(e.target.closest('input,.menu'))return;wheel(e,false)},{passive:false});
+  // Drag the thumb, or click the track to jump.
+  th.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();th.setPointerCapture(e.pointerId);th.classList.add('drag');
+    const x0=e.clientX,s0=wrap.scrollLeft,ratio=(wrap.scrollWidth-wrap.clientWidth)/(bar.clientWidth-th.clientWidth);
+    const mv=ev=>wrap.scrollLeft=s0+(ev.clientX-x0)*ratio;
+    const up=()=>{th.classList.remove('drag');th.removeEventListener('pointermove',mv);th.removeEventListener('pointerup',up)};
+    th.addEventListener('pointermove',mv);th.addEventListener('pointerup',up)});
+  bar.addEventListener('pointerdown',e=>{if(e.target!==bar)return;const r=bar.getBoundingClientRect();
+    wrap.scrollTo({left:((e.clientX-r.left-th.clientWidth/2)/(bar.clientWidth-th.clientWidth))*(wrap.scrollWidth-wrap.clientWidth),behavior:'smooth'})});
+  requestAnimationFrame(sync);
+}
 
 /* ---------- resizable columns (widths saved in this browser) ---------- */
 let colW=(()=>{try{return JSON.parse(localStorage.getItem('tracker-colw')||'null')}catch{return null}})(),noSortUntil=0;
