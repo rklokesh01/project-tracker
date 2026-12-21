@@ -75,6 +75,14 @@ input.date.overdue{color:#b3261e;font-weight:500}
 .prog .b i{display:block;height:100%;background:#2fa35a;border-radius:9px}
 .muted{color:var(--muted);font-size:12.5px;white-space:nowrap}
 .empty-row td{padding:40px;text-align:center;color:var(--muted);cursor:default}
+.trashlink{border:0;background:none;color:var(--muted);font-size:12.5px;cursor:pointer;padding:8px 10px}
+.trashlink:hover{color:var(--ink)}
+.tlist{max-height:55vh;overflow:auto;margin:6px -6px 4px;border-top:1px solid var(--line)}
+.trow{display:flex;align-items:center;gap:10px;padding:9px 6px;border-bottom:1px solid var(--line)}
+.trow .tn{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}
+.trow .td{color:var(--muted);font-size:12px;white-space:nowrap}
+.trow .btn,.modal .btn.sm{padding:4px 10px;font-size:12.5px}
+.btn.armed{background:#d93025!important;color:#fff!important;border-color:#d93025!important}
 .addrow{display:block;width:100%;text-align:left;border:0;background:none;padding:9px 10px;color:var(--muted);cursor:pointer;border-bottom:1px solid var(--line)}
 .addrow:hover{background:var(--hover);color:var(--ink)}
 /* menus */
@@ -157,6 +165,7 @@ tr:has(.rowdel.armed) .openhint{opacity:0}
       <tbody id="tbody"></tbody>
     </table>
     <button class="addrow" id="addRow">+ New</button>
+    <button class="trashlink" id="trashLink" hidden></button>
   </div>
   <div class="foot" id="foot">Saved in this browser. Turn on GitHub sync (•••) to use it on all your devices, or Export a backup.</div>
 </div>
@@ -234,12 +243,14 @@ async function flush(){clearTimeout(saveTimer);const ps=[...pending];pending.cle
 window.addEventListener('beforeunload',flush);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)flush()});
 
+const TRASH_DAYS=30,DAY=864e5;
+const live=()=>projects.filter(p=>!p.deletedAt),trashed=()=>projects.filter(p=>p.deletedAt);
 function blank(){const n=Date.now();return{id:uid(),name:'',status:'idea',priority:'p2',tags:[],next:'',due:'',link:'',notes:'',created:n,updated:n}}
 
 /* ---------- table ---------- */
 function filtered(){
   const q=$('#search').value.trim().toLowerCase();
-  let list=projects.filter(p=>(!statusFilter.size||statusFilter.has(p.status))&&(!tagFilter||p.tags.includes(tagFilter))&&(!q||(p.name+' '+p.next+' '+p.tags.join(' ')+' '+parseNotes(p.notes).textContent).toLowerCase().includes(q)));
+  let list=live().filter(p=>(!statusFilter.size||statusFilter.has(p.status))&&(!tagFilter||p.tags.includes(tagFilter))&&(!q||(p.name+' '+p.next+' '+p.tags.join(' ')+' '+parseNotes(p.notes).textContent).toLowerCase().includes(q)));
   const si=k=>STATUS.findIndex(s=>s.k===k),pi=k=>PRIO.findIndex(s=>s.k===k);
   const cmp={
     name:(a,b)=>(a.name||'~').localeCompare(b.name||'~'),
@@ -267,11 +278,12 @@ function rowHTML(p){
 function render(){
   $('#thead').innerHTML=COLS.map(c=>`<th data-sort="${c.k}">${c.l}${sortKey===c.k?`<span class="arr">${sortDir>0?'▲':'▼'}</span>`:''}</th>`).join('');
   const list=filtered();
-  $('#tbody').innerHTML=list.length?list.map(rowHTML).join(''):`<tr class="empty-row"><td colspan="8">${projects.length?'No projects match these filters.':'No projects yet — click “+ New project” to add your first one.'}</td></tr>`;
-  const counts=STATUS.map(s=>[s,projects.filter(p=>p.status===s.k).length]).filter(x=>x[1]&&['building','planned'].includes(x[0].k));
-  $('#sub').textContent=`${projects.length} project${projects.length===1?'':'s'}`+counts.map(([s,n])=>` · ${n} ${s.l.toLowerCase()}`).join('');
+  $('#tbody').innerHTML=list.length?list.map(rowHTML).join(''):`<tr class="empty-row"><td colspan="8">${live().length?'No projects match these filters.':'No projects yet — click “+ New project” to add your first one.'}</td></tr>`;
+  const L=live(),counts=STATUS.map(s=>[s,L.filter(p=>p.status===s.k).length]).filter(x=>x[1]&&['building','planned'].includes(x[0].k));
+  $('#sub').textContent=`${L.length} project${L.length===1?'':'s'}`+counts.map(([s,n])=>` · ${n} ${s.l.toLowerCase()}`).join('');
   $('#fchips').innerHTML=STATUS.map(s=>`<button class="fchip ${statusFilter.has(s.k)?'on':''}" data-k="${s.k}">${s.l}</button>`).join('');
-  const tags=[...new Set(projects.flatMap(p=>p.tags))].sort();
+  const tags=[...new Set(L.flatMap(p=>p.tags))].sort();
+  const tn=trashed().length;$('#trashLink').hidden=!tn;$('#trashLink').textContent=`🗑 Trash (${tn})`;
   if(tagFilter&&!tags.includes(tagFilter))tagFilter='';
   $('#tagsel').innerHTML=`<option value="">All tags</option>`+tags.map(t=>`<option ${t===tagFilter?'selected':''}>${esc(t)}</option>`).join('');
 }
@@ -316,7 +328,7 @@ function tagEditor(anchor,p,after){
   const m=popup(anchor);m.innerHTML=`<input placeholder="Search or create a tag…"><div class="list"></div>`;
   const inp=m.querySelector('input'),list=m.querySelector('.list');
   const draw=()=>{const raw=inp.value.trim(),q=raw.toLowerCase();
-    const opts=[...new Set([...projects.flatMap(x=>x.tags),...p.tags])].sort().filter(t=>t.toLowerCase().includes(q));
+    const opts=[...new Set([...live().flatMap(x=>x.tags),...p.tags])].sort().filter(t=>t.toLowerCase().includes(q));
     let h=opts.map(t=>`<button data-t="${esc(t)}">${tagChip(t)}<span class="ck">${p.tags.includes(t)?'✓':''}</span></button>`).join('');
     if(raw&&!opts.some(t=>t.toLowerCase()===q))h+=`<button data-t="${esc(raw)}"><span>Create&nbsp; ${tagChip(raw)}</span></button>`;
     list.innerHTML=h||'<div class="none">Type to create your first tag</div>'};
@@ -334,7 +346,7 @@ function handleAct(act,p,el,after){
 /* ---------- project page ---------- */
 function openProject(id){history.pushState({page:id},'','#p='+id);showPage(id)}
 function closeProject(){if(history.state&&history.state.page)history.back();else{history.replaceState(null,'',location.pathname+location.search);hidePage()}}
-function route(){const m=location.hash.match(/^#p=(.+)$/);if(m&&byId(m[1]))showPage(m[1]);else hidePage()}
+function route(){const m=location.hash.match(/^#p=(.+)$/);if(m&&byId(m[1])&&!byId(m[1]).deletedAt)showPage(m[1]);else hidePage()}
 window.addEventListener('popstate',route);
 
 function showPage(id){
@@ -382,19 +394,40 @@ function armOrConfirm(btn,label){
 }
 const imgIds=p=>[...(p.notes||'').matchAll(/data-id="([^"]+)"/g)].map(m=>m[1]);
 function isBlank(p){return !p.example&&!(p.name||'').trim()&&!(p.next||'').trim()&&!p.due&&!(p.link||'').trim()&&!p.tags.length&&!imgIds(p).length&&!parseNotes(p.notes).textContent.trim()&&!parseNotes(p.notes).querySelector('li,img,hr')}
-async function deleteProject(p,{quiet=false}={}){
-  pending.delete(p);
-  const imgs=[];for(const id of imgIds(p)){const r=await getOne('images',id);if(r)imgs.push(r);await del('images',id)}
+// Permanently remove a project, its attachments, and record a tombstone so sync deletes it everywhere.
+async function purgeProject(p){
+  pending.delete(p);for(const id of imgIds(p))await del('images',id);
   await del('projects',p.id);projects=projects.filter(x=>x!==p);
-  const tb=getTomb();tb[p.id]=Date.now();setTomb(tb);scheduleSync(quiet?2500:6500);
-  if(current===p){current=null;history.replaceState(null,'',location.pathname+location.search);
-    const root=$('#pageRoot');root.classList.remove('open');root.hidden=true;document.body.style.overflow=''}
-  render();
-  if(!quiet)toast(`Deleted “${p.name||'Untitled'}”`,'Undo',async()=>{
-    const tb=getTomb();delete tb[p.id];setTomb(tb);p.updated=Date.now();
-    for(const r of imgs)await put('images',r);await put('projects',p);projects.push(p);render();scheduleSync(500);toast('Restored')});
+  const tb=getTomb();tb[p.id]=Date.now();setTomb(tb);scheduleSync(2500);
 }
-async function deleteBlank(){const bl=projects.filter(isBlank);for(const p of bl)await deleteProject(p,{quiet:true});toast(bl.length?`Removed ${bl.length} empty project${bl.length>1?'s':''}`:'No empty projects')}
+function closeIfOpen(p){if(current!==p)return;current=null;history.replaceState(null,'',location.pathname+location.search);
+  const root=$('#pageRoot');root.classList.remove('open');root.hidden=true;document.body.style.overflow=''}
+// Delete = move to Trash (kept 30 days). quiet = blank project, removed for good.
+async function deleteProject(p,{quiet=false}={}){
+  closeIfOpen(p);
+  if(quiet){await purgeProject(p);render();return}
+  p.deletedAt=Date.now();saveSoon(p);await flush();render();
+  toast(`Moved “${p.name||'Untitled'}” to Trash`,'Undo',()=>restoreProject(p));
+}
+async function restoreProject(p){delete p.deletedAt;saveSoon(p);await flush();render();toast(`Restored “${p.name||'Untitled'}”`)}
+async function purgeExpired(){const cut=Date.now()-TRASH_DAYS*DAY;const old=trashed().filter(p=>p.deletedAt<cut);for(const p of old)await purgeProject(p);if(old.length)render()}
+function daysLeft(p){return Math.max(0,Math.ceil((p.deletedAt+TRASH_DAYS*DAY-Date.now())/DAY))}
+function openTrash(){
+  const ov=document.createElement('div');ov.className='modalbg';document.body.append(ov);
+  const draw=()=>{const t=trashed().sort((a,b)=>b.deletedAt-a.deletedAt);
+    ov.innerHTML=`<div class="modal"><h3>Trash</h3>
+    <p class="hint">Deleted projects stay here for ${TRASH_DAYS} days, then they're removed for good.</p>
+    ${t.length?`<div class="tlist">${t.map(p=>`<div class="trow" data-id="${p.id}"><span class="tn">${esc(p.name||'Untitled')}</span><span class="td">${daysLeft(p)} day${daysLeft(p)===1?'':'s'} left</span><button class="btn" data-a="restore">Restore</button><button class="btn danger" data-a="purge">Delete forever</button></div>`).join('')}</div>`:'<p class="hint" style="padding:18px 0">Trash is empty.</p>'}
+    <div class="mrow">${t.length?'<button class="btn danger" data-a="empty">Empty trash</button>':''}<span class="spacer"></span><button class="btn primary" data-a="close">Done</button></div></div>`};
+  draw();
+  ov.onclick=async e=>{const b=e.target===ov?{dataset:{a:'close'}}:e.target.closest('button');if(!b)return;const a=b.dataset.a;
+    if(a==='close')return ov.remove();
+    if(a==='restore'){await restoreProject(byId(b.closest('.trow').dataset.id));return draw()}
+    if(a==='purge'){if(!armOrConfirm(b,'Click again'))return;await purgeProject(byId(b.closest('.trow').dataset.id));render();toast('Deleted forever');return draw()}
+    if(a==='empty'){if(!armOrConfirm(b,'Click again to empty'))return;for(const p of trashed())await purgeProject(p);render();toast('Trash emptied');return draw()}
+  };
+}
+async function deleteBlank(){const bl=live().filter(isBlank);for(const p of bl)await deleteProject(p,{quiet:true});toast(bl.length?`Removed ${bl.length} empty project${bl.length>1?'s':''}`:'No empty projects')}
 
 /* ---------- notes editor ---------- */
 const notes=$('#notes');let lastRange=null;
@@ -472,13 +505,13 @@ $('#fileIn').onchange=e=>{attach([...e.target.files]);e.target.value=''};
 
 /* ---------- header actions ---------- */
 async function newProject(){const p=blank();projects.unshift(p);await put('projects',p);render();openProject(p.id)}
-$('#newBtn').onclick=newProject;$('#addRow').onclick=newProject;
+$('#newBtn').onclick=newProject;$('#addRow').onclick=newProject;$('#trashLink').onclick=openTrash;
 const title=$('#title');title.textContent=localStorage.getItem('tracker-title')||'Projects';document.title=title.textContent;
 title.addEventListener('input',()=>{localStorage.setItem('tracker-title',title.textContent.trim());scheduleSync();document.title=title.textContent.trim()||'Projects'});
 title.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();title.blur()}});
 $('#moreBtn').onclick=e=>{const m=popup(e.currentTarget);
-  m.innerHTML=`<button data-a="sync">☁︎ GitHub sync…</button><button data-a="export">⬇︎ Export backup (.json)</button><button data-a="import">⬆︎ Import backup</button>${projects.some(isBlank)?`<button data-a="clean">🧹 Remove empty projects (${projects.filter(isBlank).length})</button>`:''}`;
-  m.onclick=ev=>{const b=ev.target.closest('button');if(!b)return;closeMenu();const a=b.dataset.a;a==='sync'?openSyncDialog():a==='export'?exportData():a==='clean'?deleteBlank():$('#importIn').click()};m._place()};
+  m.innerHTML=`<button data-a="sync">☁︎ GitHub sync…</button><button data-a="export">⬇︎ Export backup (.json)</button><button data-a="trash">🗑 Trash (${trashed().length})</button><button data-a="import">⬆︎ Import backup</button>${live().some(isBlank)?`<button data-a="clean">🧹 Remove empty projects (${live().filter(isBlank).length})</button>`:''}`;
+  m.onclick=ev=>{const b=ev.target.closest('button');if(!b)return;closeMenu();const a=b.dataset.a;a==='sync'?openSyncDialog():a==='export'?exportData():a==='clean'?deleteBlank():a==='trash'?openTrash():$('#importIn').click()};m._place()};
 
 const toDataURL=b=>new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(b)});
 async function exportData(){
@@ -544,6 +577,7 @@ async function mergeRemote(d){
   }
   for(const[id,ts]of Object.entries(tomb)){const p=map.get(id);if(p&&p!==current&&ts>=p.updated){map.delete(id);await del('projects',id);changed=true}}
   if(changed){projects=[...map.values()];if(!current)render()}
+  await purgeExpired();
 }
 const syncShape=d=>JSON.stringify({projects:d.projects||[],deleted:d.deleted||{},images:d.images||{},title:d.title||''});
 let syncing=false,syncAgain=false,syncTimer,lastSync=0;
@@ -617,7 +651,7 @@ async function seed(){
   try{db=await idbOpen()}catch{document.body.innerHTML='<p style="padding:40px">This browser blocked local storage (private mode?). Open the page in a normal window.</p>';return}
   projects=await getAll('projects');
   if(!projects.length&&!localStorage.getItem('tracker-seeded')){await seed();localStorage.setItem('tracker-seeded','1')}
-  await gcImages();render();route();sync();
+  await purgeExpired();await gcImages();render();route();sync();
   if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();
   setInterval(()=>{if(!current&&!document.activeElement.closest('input'))render()},60e3);
 })();
