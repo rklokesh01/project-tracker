@@ -73,19 +73,26 @@ tbody tr{cursor:pointer}
 tbody tr:hover td{background:var(--hover)}
 .c-name{min-width:260px;white-space:nowrap}
 .pname{display:inline-flex;align-items:center;gap:7px;border:0;background:none;padding:0;cursor:pointer;font-weight:500;text-align:left;max-width:100%}
-.pname .ic{width:22px;height:22px;flex:none;border:1px solid var(--line);border-radius:6px;display:grid;place-items:center;font-size:12px;background:#fff;color:var(--muted)}
+.pname .ic{width:22px;height:22px;flex:none;border:1px solid var(--line);border-radius:6px;display:grid;place-items:center;font-size:12px;background:#fff;color:var(--muted);touch-action:none}
+.pname .ic .gr{display:none}
+tr:hover .pname .ic{cursor:grab;border-color:#d6d6d1}
+tr:hover .pname .ic .dc{display:none}tr:hover .pname .ic .gr{display:block}
+tr.dragging td{background:#fff!important;box-shadow:0 1px 0 var(--line),0 -1px 0 var(--line)}
+tr.dragging{position:relative;z-index:5;outline:2px solid #cfdcfb;outline-offset:-2px}
+tr.dragging .pname .ic{cursor:grabbing}
+body.rowdrag,body.rowdrag *{cursor:grabbing!important;user-select:none!important}
 .pname .t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pname .t.empty{color:#b5b5b0;font-weight:400}
 .openhint{opacity:0;margin-left:8px;font-size:11.5px;color:var(--muted);border:1px solid var(--line);border-radius:5px;padding:1px 6px;background:#fff;transition:opacity .12s}
 tr:hover .openhint{opacity:1}
 .ext{margin-left:6px;color:var(--muted);text-decoration:none;font-size:12px}
 .ext:hover{color:var(--accent)}
-.chip{display:inline-flex;align-items:center;gap:6px;padding:3px 11px;border-radius:999px;font-size:12.5px;font-weight:500;white-space:nowrap;cursor:pointer;line-height:1.4}
-.chip.st{padding-left:9px}
-.chip.st::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
-.s-idea{background:#f1f1ef;color:#5f5f5a}.s-planned{background:#e8f0ff;color:#2457c5}.s-building{background:#fff3dc;color:#9a6200}
-.s-launched{background:#e4f5e9;color:#1d7a3a}.s-paused{background:#f2ecfb;color:#6b3fb5}.s-dropped{background:#fdecea;color:#b3261e}
-.pr-p1{background:#fdecea;color:#b3261e}.pr-p2{background:#fff3dc;color:#9a6200}.pr-p3{background:#f1f1ef;color:#6b6b66}
+.chip{display:inline-flex;align-items:center;gap:5px;padding:3px 11px;border-radius:999px;font-size:12.5px;font-weight:600;letter-spacing:-.005em;white-space:nowrap;cursor:pointer;line-height:1.4}
+.chip.hasic{padding-left:5px}
+.chip .ci{width:15px;height:15px;flex:none;display:block}
+.s-idea{background:#dcf7ee;color:#0e7a5a}.s-planned{background:#e1e4ff;color:#2a37b8}.s-building{background:#fff1d6;color:#b06f06}
+.s-launched{background:#dcf8df;color:#1e7d2c}.s-paused{background:#ffe7d6;color:#95501a}.s-dropped{background:#ffe1e1;color:#9b1c1c}
+.pr-p1{background:#ffe1e1;color:#9b1c1c}.pr-p2{background:#fff1d6;color:#b06f06}.pr-p3{background:#e6eefb;color:#2f5a95}
 .c-tags{min-width:210px}
 .c-tags{padding-top:5px;padding-bottom:5px}
 .c-tags .chip{margin:2px 6px 2px 0}
@@ -235,7 +242,7 @@ tr:has(.rowdel.armed) .openhint{opacity:0}
 const STATUS=[{k:'idea',l:'Idea'},{k:'planned',l:'Planned'},{k:'building',l:'Building'},{k:'launched',l:'Launched'},{k:'paused',l:'Paused'},{k:'dropped',l:'Dropped'}];
 const PRIO=[{k:'p1',l:'High'},{k:'p2',l:'Medium'},{k:'p3',l:'Low'}];
 const COLS=[{k:'name',l:'Project'},{k:'status',l:'Status'},{k:'priority',l:'Priority'},{k:'tags',l:'Tags'},{k:'next',l:'Next action'},{k:'due',l:'Due'},{k:'progress',l:'To-dos'},{k:'updated',l:'Updated'}];
-const TAGC=[['#eef3ff','#3355aa'],['#fdf0e6','#a4541a'],['#eaf7f0','#2a7a52'],['#f6ecfa','#8040a0'],['#fdeef1','#b03050'],['#e9f6f8','#2a7380'],['#f5f3e6','#7a6a20'],['#f0f0ee','#555550']];
+const TAGC=[['#e1e4ff','#2a37b8'],['#ffe7d6','#95501a'],['#dcf7ee','#0e7a5a'],['#f0e0fc','#6a22b0'],['#ffe1e8','#a3204a'],['#d4f5fb','#0b6573'],['#f1f5cc','#5f6810'],['#ececea','#4f4f4a']];
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
@@ -243,8 +250,19 @@ const todayISO=()=>{const d=new Date();d.setMinutes(d.getMinutes()-d.getTimezone
 const lbl=(arr,k)=>(arr.find(x=>x.k===k)||arr[0]).l;
 function tagColor(t){let h=0;for(const c of t)h=(h*31+c.charCodeAt(0))>>>0;return TAGC[h%TAGC.length]}
 function tagChip(t){const[b,f]=tagColor(t);return `<span class="chip tag" style="background:${b};color:${f}">${esc(t)}</span>`}
-const stChip=k=>`<span class="chip st s-${k}">${lbl(STATUS,k)}</span>`;
-const prChip=k=>`<span class="chip pr-${k}">${lbl(PRIO,k)}</span>`;
+// Filled-circle icons (white glyph on the chip's text colour), in the style of modern status pills.
+const ICN=(()=>{const W='#fff',dot='<circle cx="8" cy="8" r="7.2" fill="currentColor"/>',sv=b=>`<svg class="ci" viewBox="0 0 16 16" aria-hidden="true">${b}</svg>`;return{
+  idea:sv('<circle cx="8" cy="8" r="5.6" fill="none" stroke="currentColor" stroke-width="2.6"/>'),
+  planned:sv(dot+`<rect x="4.4" y="7" width="7.2" height="2" rx="1" fill="${W}"/>`),
+  building:sv('<circle cx="8" cy="8" r="6.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 3.6a4.4 4.4 0 0 0 0 8.8z" fill="currentColor"/>'),
+  launched:sv(dot+`<path d="M4.9 8.3l2.1 2.1 4.1-4.3" fill="none" stroke="${W}" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>`),
+  paused:sv(dot+`<rect x="5.5" y="4.9" width="1.8" height="6.2" rx=".9" fill="${W}"/><rect x="8.7" y="4.9" width="1.8" height="6.2" rx=".9" fill="${W}"/>`),
+  dropped:sv(dot+`<path d="M5.6 10.4l4.8-4.8" stroke="${W}" stroke-width="2" stroke-linecap="round"/>`),
+  p1:sv(dot+`<path d="M8 11.3V4.9M5.4 7.4L8 4.8l2.6 2.6" fill="none" stroke="${W}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>`),
+  p2:sv(dot+`<rect x="4.6" y="5.6" width="6.8" height="1.8" rx=".9" fill="${W}"/><rect x="4.6" y="8.6" width="6.8" height="1.8" rx=".9" fill="${W}"/>`),
+  p3:sv(dot+`<path d="M8 4.7v6.4M5.4 8.6L8 11.2l2.6-2.6" fill="none" stroke="${W}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>`)}})();
+const stChip=k=>`<span class="chip hasic s-${k}">${ICN[k]||''}${lbl(STATUS,k)}</span>`;
+const prChip=k=>`<span class="chip hasic pr-${k}">${ICN[k]||''}${lbl(PRIO,k)}</span>`;
 function ago(t){const s=(Date.now()-t)/1e3;if(s<60)return'just now';if(s<3600)return Math.floor(s/60)+'m ago';if(s<86400)return Math.floor(s/3600)+'h ago';if(s<604800)return Math.floor(s/86400)+'d ago';return new Date(t).toLocaleDateString(undefined,{month:'short',day:'numeric'})}
 function fmtSize(b){return b<1024?b+' B':b<1048576?(b/1024).toFixed(0)+' KB':(b/1048576).toFixed(1)+' MB'}
 function toast(m,action,fn){const t=$('#toast');t.textContent=m;t.classList.toggle('act',!!action);
@@ -263,7 +281,11 @@ const del=(st,k)=>tx(st,'readwrite',s=>s.delete(k));
 const getOne=(st,k)=>tx(st,'readonly',s=>s.get(k));
 
 let projects=[],current=null,pending=new Set(),saveTimer;
-let sortKey='status',sortDir=1,statusFilter=new Set(),tagFilter='';
+const getOrder=()=>{try{return JSON.parse(localStorage.getItem('tracker-order')||'null')||{ids:[],ts:0}}catch{return{ids:[],ts:0}}};
+const setOrder=o=>localStorage.setItem('tracker-order',JSON.stringify(o));
+const sortPref=(()=>{try{return JSON.parse(localStorage.getItem('tracker-sort')||'null')}catch{return null}})();
+let sortKey=sortPref?.k||(getOrder().ids.length?'manual':'status'),sortDir=sortPref?.d||1,statusFilter=new Set(),tagFilter='';
+const saveSort=()=>localStorage.setItem('tracker-sort',JSON.stringify({k:sortKey,d:sortDir}));
 const urls={};
 
 function saveSoon(p){p.updated=Date.now();pending.add(p);$('#saved').textContent='Saving…';clearTimeout(saveTimer);saveTimer=setTimeout(flush,350);scheduleSync()}
@@ -279,8 +301,14 @@ function blank(){const n=Date.now();return{id:uid(),name:'',status:'idea',priori
 function filtered(){
   const q=$('#search').value.trim().toLowerCase();
   let list=live().filter(p=>(!statusFilter.size||statusFilter.has(p.status))&&(!tagFilter||p.tags.includes(tagFilter))&&(!q||(p.name+' '+p.next+' '+p.tags.join(' ')+' '+parseNotes(p.notes).textContent).toLowerCase().includes(q)));
+  return sortList(list);
+}
+// Sorting shared by the table and drag-reorder. 'manual' = your dragged order; new projects go on top.
+function sortList(list){
   const si=k=>STATUS.findIndex(s=>s.k===k),pi=k=>PRIO.findIndex(s=>s.k===k);
+  const idx=new Map(getOrder().ids.map((id,i)=>[id,i])),rk=p=>idx.has(p.id)?idx.get(p.id):-1;
   const cmp={
+    manual:(a,b)=>{const x=rk(a),y=rk(b);return x<0&&y<0?b.created-a.created:x-y},
     name:(a,b)=>(a.name||'~').localeCompare(b.name||'~'),
     status:(a,b)=>si(a.status)-si(b.status)||pi(a.priority)-pi(b.priority)||b.updated-a.updated,
     priority:(a,b)=>pi(a.priority)-pi(b.priority)||si(a.status)-si(b.status),
@@ -289,12 +317,12 @@ function filtered(){
     due:(a,b)=>(a.due||'9999').localeCompare(b.due||'9999'),
     progress:(a,b)=>{const x=progress(a),y=progress(b);return(x.total?x.done/x.total:-1)-(y.total?y.done/y.total:-1)},
     updated:(a,b)=>b.updated-a.updated};
-  return list.sort((a,b)=>cmp[sortKey](a,b)*sortDir);
+  return list.sort((a,b)=>(cmp[sortKey]||cmp.manual)(a,b)*(sortKey==='manual'?1:sortDir));
 }
 function rowHTML(p){
   const pr=progress(p),od=p.due&&p.due<todayISO()&&!['launched','dropped'].includes(p.status);
   return `<tr data-id="${p.id}">
-  <td class="c-name"><button class="pname" data-act="open"><span class="ic">▤</span><span class="t ${p.name?'':'empty'}">${esc(p.name||'Untitled')}</span></button>${p.link?`<a class="ext" href="${esc(p.link)}" target="_blank" rel="noopener" title="${esc(p.link)}">↗</a>`:''}<span class="openhint">Open</span><button class="rowdel" data-act="del" title="Delete project" aria-label="Delete ${esc(p.name||'Untitled')}"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M2.5 4h11M6 4V2.5h4V4M4 4l.7 9.5h6.6L12 4M6.8 6.8v4.4M9.2 6.8v4.4"/></svg></button></td>
+  <td class="c-name"><button class="pname" data-act="open"><span class="ic" title="Drag to reorder · click to open"><span class="dc">▤</span><svg class="gr" width="10" height="12" viewBox="0 0 10 12" fill="currentColor"><circle cx="3" cy="2.5" r="1.2"/><circle cx="7" cy="2.5" r="1.2"/><circle cx="3" cy="6" r="1.2"/><circle cx="7" cy="6" r="1.2"/><circle cx="3" cy="9.5" r="1.2"/><circle cx="7" cy="9.5" r="1.2"/></svg></span><span class="t ${p.name?'':'empty'}">${esc(p.name||'Untitled')}</span></button>${p.link?`<a class="ext" href="${esc(p.link)}" target="_blank" rel="noopener" title="${esc(p.link)}">↗</a>`:''}<span class="openhint">Open</span><button class="rowdel" data-act="del" title="Delete project" aria-label="Delete ${esc(p.name||'Untitled')}"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M2.5 4h11M6 4V2.5h4V4M4 4l.7 9.5h6.6L12 4M6.8 6.8v4.4M9.2 6.8v4.4"/></svg></button></td>
   <td><span data-act="status">${stChip(p.status)}</span></td>
   <td><span data-act="prio">${prChip(p.priority)}</span></td>
   <td class="c-tags" data-act="tags">${p.tags.length?p.tags.map(tagChip).join(''):'<span class="ph">+ Add tag</span>'}</td>
@@ -366,11 +394,30 @@ $('#thead').addEventListener('pointerdown',e=>{const g=e.target.closest('.colgri
     localStorage.setItem('tracker-colw',JSON.stringify(colW));noSortUntil=Date.now()+300};
   g.addEventListener('pointermove',mv);g.addEventListener('pointerup',up)});
 $('#thead').addEventListener('dblclick',e=>{if(!e.target.closest('.colgrip'))return;colW=null;localStorage.removeItem('tracker-colw');applyColW();toast('Column widths reset')});
-$('#thead').onclick=e=>{const th=e.target.closest('th');if(!th||e.target.closest('.colgrip')||Date.now()<noSortUntil)return;const k=th.dataset.sort;if(sortKey===k)sortDir*=-1;else{sortKey=k;sortDir=1}render()};
+$('#thead').onclick=e=>{const th=e.target.closest('th');if(!th||e.target.closest('.colgrip')||Date.now()<noSortUntil)return;const k=th.dataset.sort;if(sortKey===k){if(sortDir===1)sortDir=-1;else{sortKey='manual';sortDir=1;toast('Back to your own order')}}else{sortKey=k;sortDir=1}saveSort();render()};
 $('#fchips').onclick=e=>{const b=e.target.closest('.fchip');if(!b)return;statusFilter.has(b.dataset.k)?statusFilter.delete(b.dataset.k):statusFilter.add(b.dataset.k);render()};
 $('#tagsel').onchange=e=>{tagFilter=e.target.value;render()};
 $('#search').oninput=render;
+/* ---------- drag rows to reorder ---------- */
+let noOpenUntil=0;
+$('#tbody').addEventListener('pointerdown',e=>{
+  const ic=e.target.closest('.pname .ic');if(!ic||e.button!==0)return;
+  const tr=ic.closest('tr'),tb=$('#tbody'),y0=e.clientY;let on=false,auto=0,lastY=y0;
+  const place=y=>{const rows=[...tb.querySelectorAll('tr[data-id]')].filter(r=>r!==tr);
+    const after=rows.find(r=>{const b=r.getBoundingClientRect();return y<b.top+b.height/2});
+    if(after){if(tr.nextElementSibling!==after)tb.insertBefore(tr,after)}else if(tb.lastElementChild!==tr)tb.append(tr)};
+  const edge=()=>{const d=lastY<70?-12:lastY>innerHeight-70?12:0;if(d){scrollBy(0,d);place(lastY)}auto=requestAnimationFrame(edge)};
+  const mv=ev=>{lastY=ev.clientY;if(!on){if(Math.abs(ev.clientY-y0)<5)return;on=true;tr.classList.add('dragging');document.body.classList.add('rowdrag');auto=requestAnimationFrame(edge)}place(ev.clientY)};
+  const up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);removeEventListener('pointercancel',up);cancelAnimationFrame(auto);
+    if(!on)return;noOpenUntil=Date.now()+350;tr.classList.remove('dragging');document.body.classList.remove('rowdrag');
+    // Visible rows in their new order; hidden (filtered-out) projects keep their slots.
+    const vis=[...tb.querySelectorAll('tr[data-id]')].map(r=>r.dataset.id),vset=new Set(vis);let i=0;
+    const ids=sortList(live()).map(p=>vset.has(p.id)?vis[i++]:p.id);
+    setOrder({ids,ts:Date.now()});sortKey='manual';sortDir=1;saveSort();render();scheduleSync()};
+  e.preventDefault();addEventListener('pointermove',mv);addEventListener('pointerup',up);addEventListener('pointercancel',up);
+});
 $('#tbody').addEventListener('click',e=>{
+  if(Date.now()<noOpenUntil)return;
   const tr=e.target.closest('tr[data-id]');if(!tr)return;const p=byId(tr.dataset.id);
   if(e.target.closest('input,a'))return;
   const a=e.target.closest('[data-act]');
@@ -653,10 +700,11 @@ async function mergeRemote(d){
     const lp=map.get(rp.id);if(!lp||rp.updated>lp.updated){map.set(rp.id,rp);await put('projects',rp);changed=true}
   }
   for(const[id,ts]of Object.entries(tomb)){const p=map.get(id);if(p&&p!==current&&ts>=p.updated){map.delete(id);await del('projects',id);changed=true}}
+  if(d.order&&(d.order.ts||0)>getOrder().ts){setOrder(d.order);changed=true}
   if(changed){projects=[...map.values()];if(!current)render()}
   await purgeExpired();
 }
-const syncShape=d=>JSON.stringify({projects:d.projects||[],deleted:d.deleted||{},images:d.images||{},title:d.title||''});
+const syncShape=d=>JSON.stringify({projects:d.projects||[],deleted:d.deleted||{},images:d.images||{},title:d.title||'',order:d.order||null});
 let syncing=false,syncAgain=false,syncTimer,lastSync=0;
 function setSync(t,cls=''){const el=$('#syncState');el.textContent=t;el.className='sync '+cls;$('#foot').textContent=syncCfg()?'Synced to your private GitHub repo, so every device with sync turned on sees the same projects.':'Saved in this browser. Turn on GitHub sync (•••) to use it on all your devices, or Export a backup.'}
 function scheduleSync(delay=2500){if(!syncCfg())return;clearTimeout(syncTimer);syncTimer=setTimeout(sync,delay)}
@@ -678,7 +726,7 @@ async function sync(){
       }
       localStorage.setItem('tracker-gh-imgs',JSON.stringify({...rimgs,...images}));
       const payload={app:'solo-project-tracker',version:2,title:title.textContent.trim(),
-        projects:[...projects].sort((a,b)=>a.id<b.id?-1:1),deleted:getTomb(),images};
+        projects:[...projects].sort((a,b)=>a.id<b.id?-1:1),deleted:getTomb(),images,order:getOrder().ts?getOrder():null};
       if(remote&&syncShape(remote.data)===syncShape(payload))break;
       try{await gh(c.path,{method:'PUT',body:{message:'Update projects',content:b64enc(JSON.stringify(payload,null,1)),...(remote?{sha:remote.sha}:{})}});break}
       catch(e){if((e.status===409||e.status===422)&&attempt<2)continue;throw e}
