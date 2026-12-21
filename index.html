@@ -77,9 +77,17 @@ tbody tr:hover td{background:var(--hover)}
 .pname .ic .gr{display:none}
 tr:hover .pname .ic{cursor:grab;border-color:#d6d6d1}
 tr:hover .pname .ic .dc{display:none}tr:hover .pname .ic .gr{display:block}
-tr.dragging td{background:#fff!important;box-shadow:0 1px 0 var(--line),0 -1px 0 var(--line)}
-tr.dragging{position:relative;z-index:5;outline:2px solid #cfdcfb;outline-offset:-2px}
-tr.dragging .pname .ic{cursor:grabbing}
+tr.ph td{background:#f4f7ff!important;border-bottom-color:#dfe7fb}
+tr.ph td>*{visibility:hidden}
+tr.ph td:first-child{box-shadow:inset 3px 0 0 #9db8f5}
+.rowghost{position:fixed;top:0;z-index:90;pointer-events:none;overflow:visible;will-change:transform}
+.rowghost .rowcard{overflow:hidden;background:#fff;border-radius:10px;border:1px solid #e4e4df;box-shadow:0 1px 2px rgba(0,0,0,.04);transition:transform .16s cubic-bezier(.2,.8,.2,1),box-shadow .16s ease}
+.rowghost.up .rowcard{transform:scale(1.012) rotate(-.4deg);box-shadow:0 14px 34px rgba(20,20,40,.16),0 3px 8px rgba(20,20,40,.08)}
+.rowghost.settle{transition:transform .18s cubic-bezier(.2,.8,.2,1)}
+.rowghost td{border-bottom:0;background:#fff}
+.rowghost .pname .ic .dc{display:none}.rowghost .pname .ic .gr{display:block}
+@keyframes dropflash{0%{background:#e8efff}100%{background:transparent}}
+tr.justdropped td{animation:dropflash .9s ease-out}
 body.rowdrag,body.rowdrag *{cursor:grabbing!important;user-select:none!important}
 .pname .t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pname .t.empty{color:#b5b5b0;font-weight:400}
@@ -398,23 +406,41 @@ $('#thead').onclick=e=>{const th=e.target.closest('th');if(!th||e.target.closest
 $('#fchips').onclick=e=>{const b=e.target.closest('.fchip');if(!b)return;statusFilter.has(b.dataset.k)?statusFilter.delete(b.dataset.k):statusFilter.add(b.dataset.k);render()};
 $('#tagsel').onchange=e=>{tagFilter=e.target.value;render()};
 $('#search').oninput=render;
-/* ---------- drag rows to reorder ---------- */
+/* ---------- drag rows to reorder (lift, floating card, sliding rows, settle) ---------- */
 let noOpenUntil=0;
+const buzz=ms=>{try{navigator.vibrate&&navigator.vibrate(ms)}catch{}};
 $('#tbody').addEventListener('pointerdown',e=>{
-  const ic=e.target.closest('.pname .ic');if(!ic||e.button!==0)return;
-  const tr=ic.closest('tr'),tb=$('#tbody'),y0=e.clientY;let on=false,auto=0,lastY=y0;
+  const ic=e.target.closest('.pname .ic');if(!ic||e.button!==0)return;e.preventDefault();
+  const tr=ic.closest('tr'),tb=$('#tbody'),wrap=document.querySelector('.tablewrap'),y0=e.clientY;
+  let on=false,auto=0,lastY=y0,ghost,inner,off=0,raf=0;
+  const flip=fn=>{const rows=[...tb.querySelectorAll('tr[data-id]')].filter(r=>r!==tr),top=new Map(rows.map(r=>[r,r.getBoundingClientRect().top]));fn();
+    rows.forEach(r=>{const d=top.get(r)-r.getBoundingClientRect().top;if(!d)return;r.style.transition='none';r.style.transform=`translateY(${d}px)`;
+      requestAnimationFrame(()=>{r.style.transition='transform .18s cubic-bezier(.2,.8,.2,1)';r.style.transform=''})})};
   const place=y=>{const rows=[...tb.querySelectorAll('tr[data-id]')].filter(r=>r!==tr);
     const after=rows.find(r=>{const b=r.getBoundingClientRect();return y<b.top+b.height/2});
-    if(after){if(tr.nextElementSibling!==after)tb.insertBefore(tr,after)}else if(tb.lastElementChild!==tr)tb.append(tr)};
-  const edge=()=>{const d=lastY<70?-12:lastY>innerHeight-70?12:0;if(d){scrollBy(0,d);place(lastY)}auto=requestAnimationFrame(edge)};
-  const mv=ev=>{lastY=ev.clientY;if(!on){if(Math.abs(ev.clientY-y0)<5)return;on=true;tr.classList.add('dragging');document.body.classList.add('rowdrag');auto=requestAnimationFrame(edge)}place(ev.clientY)};
-  const up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);removeEventListener('pointercancel',up);cancelAnimationFrame(auto);
-    if(!on)return;noOpenUntil=Date.now()+350;tr.classList.remove('dragging');document.body.classList.remove('rowdrag');
-    // Visible rows in their new order; hidden (filtered-out) projects keep their slots.
-    const vis=[...tb.querySelectorAll('tr[data-id]')].map(r=>r.dataset.id),vset=new Set(vis);let i=0;
-    const ids=sortList(live()).map(p=>vset.has(p.id)?vis[i++]:p.id);
-    setOrder({ids,ts:Date.now()});sortKey='manual';sortDir=1;saveSort();render();scheduleSync()};
-  e.preventDefault();addEventListener('pointermove',mv);addEventListener('pointerup',up);addEventListener('pointercancel',up);
+    if(after?tr.nextElementSibling===after:tb.lastElementChild===tr)return;
+    flip(()=>after?tb.insertBefore(tr,after):tb.append(tr));buzz(4)};
+  const paint=()=>{raf=0;ghost.style.transform=`translateY(${lastY-off}px)`};
+  const start=()=>{on=true;buzz(12);
+    const r=tr.getBoundingClientRect(),w=wrap.getBoundingClientRect();off=y0-r.top;
+    ghost=document.createElement('div');ghost.className='rowghost';ghost.style.cssText=`left:${w.left}px;width:${w.width}px;height:${r.height}px;transform:translateY(${r.top}px)`;
+    inner=document.createElement('table');inner.style.cssText=`width:${$('#tbl').getBoundingClientRect().width}px;table-layout:fixed;transform:translateX(${-wrap.scrollLeft}px)`;
+    const cl=tr.cloneNode(true);[...tr.children].forEach((td,k)=>cl.children[k].style.width=td.getBoundingClientRect().width+'px');
+    cl.querySelectorAll('input').forEach((x,k)=>x.value=tr.querySelectorAll('input')[k].value);
+    inner.append(cl);const card=document.createElement('div');card.className='rowcard';card.append(inner);ghost.append(card);document.body.append(ghost);
+    tr.classList.add('ph');document.body.classList.add('rowdrag');requestAnimationFrame(()=>ghost.classList.add('up'));auto=requestAnimationFrame(edge)};
+  const edge=()=>{const d=lastY<80?-Math.ceil((80-lastY)/6):lastY>innerHeight-80?Math.ceil((lastY-innerHeight+80)/6):0;if(d){scrollBy(0,d);place(lastY)}auto=requestAnimationFrame(edge)};
+  const mv=ev=>{lastY=ev.clientY;if(!on){if(Math.abs(ev.clientY-y0)<4)return;start()}if(!raf)raf=requestAnimationFrame(paint);place(ev.clientY)};
+  const end=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',end);removeEventListener('pointercancel',end);removeEventListener('keydown',esc);cancelAnimationFrame(auto);cancelAnimationFrame(raf);
+    if(!on)return;noOpenUntil=Date.now()+400;buzz(8);
+    const t=tr.getBoundingClientRect().top;ghost.classList.remove('up');ghost.classList.add('settle');ghost.style.transform=`translateY(${t}px)`;
+    setTimeout(()=>{ghost.remove();document.body.classList.remove('rowdrag');
+      const vis=[...tb.querySelectorAll('tr[data-id]')].map(r=>r.dataset.id),vset=new Set(vis);let i=0;
+      const ids=sortList(live()).map(p=>vset.has(p.id)?vis[i++]:p.id);
+      setOrder({ids,ts:Date.now()});sortKey='manual';sortDir=1;saveSort();render();scheduleSync();
+      const nr=tb.querySelector(`tr[data-id="${tr.dataset.id}"]`);if(nr){nr.classList.add('justdropped');setTimeout(()=>nr.classList.remove('justdropped'),900)}},190)};
+  const esc=ev=>{if(ev.key==='Escape'&&on){ev.preventDefault();ev.stopPropagation();ghost.remove();on=false;end();document.body.classList.remove('rowdrag');render()}};
+  addEventListener('pointermove',mv);addEventListener('pointerup',end);addEventListener('pointercancel',end);addEventListener('keydown',esc,true);
 });
 $('#tbody').addEventListener('click',e=>{
   if(Date.now()<noOpenUntil)return;
