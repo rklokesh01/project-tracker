@@ -42,10 +42,10 @@ h1{font-size:34px;font-weight:700;letter-spacing:-.02em;margin:0 0 2px;outline:n
 select.tagsel{-webkit-appearance:none;appearance:none;border:1px solid var(--line);border-radius:8px;padding:6px 32px 6px 12px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%238b8b86' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 12px center;outline:none;cursor:pointer;font-size:13px;color:var(--ink)}
 select.tagsel:hover{background-color:var(--hover)}
 select.tagsel:focus-visible{box-shadow:0 0 0 2px #e3ebfd}
-.tablewrap{overflow-x:auto;border-top:1px solid var(--line);scrollbar-width:none}
+.tablewrap{overflow-x:auto;border-top:1px solid var(--line);scrollbar-width:none;overscroll-behavior-x:contain}
 .tablewrap::-webkit-scrollbar{display:none}
 .hbar{position:relative;height:38px;margin-top:12px;width:100%;border-radius:9px;background:#fafaf8;border:1px solid var(--line);cursor:pointer}
-.hthumb{position:absolute;top:3px;bottom:3px;left:3px;border-radius:7px;background:#fff;border:1px solid #dddcd7;box-shadow:0 1px 2px rgba(0,0,0,.04);cursor:grab;display:grid;place-items:center;transition:border-color .15s,box-shadow .15s}
+.hthumb{position:absolute;top:3px;bottom:3px;left:3px;border-radius:7px;background:#fff;border:1px solid #dddcd7;box-shadow:0 1px 2px rgba(0,0,0,.04);cursor:grab;display:grid;place-items:center;will-change:transform;transition:border-color .15s,box-shadow .15s}
 .hthumb::after{content:"";width:18px;height:8px;border-left:2px solid #cfcfca;border-right:2px solid #cfcfca;box-shadow:inset 2px 0 0 -0px transparent;background:linear-gradient(#cfcfca,#cfcfca) center/2px 100% no-repeat}
 .hbar:hover .hthumb{border-color:#c6c6c0}
 .hthumb:hover,.hthumb.drag{border-color:#a9a9a3;box-shadow:0 2px 6px rgba(0,0,0,.07)}
@@ -324,23 +324,31 @@ const byId=id=>projects.find(p=>p.id===id);
   const sync=()=>{const max=wrap.scrollWidth-wrap.clientWidth;bar.hidden=max<=1;if(max<=1)return;
     const W=bar.clientWidth-6,tw=Math.max(80,W*wrap.clientWidth/wrap.scrollWidth);th.style.width=tw+'px';
     th.style.transform=`translateX(${(W-tw)*wrap.scrollLeft/max}px)`};
-  wrap.addEventListener('scroll',sync,{passive:true});addEventListener('resize',sync);
+  let sq=0;wrap.addEventListener('scroll',()=>{if(!sq)sq=requestAnimationFrame(()=>{sq=0;sync()})},{passive:true});
+  // Smooth scrolling: wheel input sets a target, and each frame eases scrollLeft toward it.
+  let target=null,raf=0;
+  const stop=()=>{target=null;cancelAnimationFrame(raf);raf=0};
+  const step=()=>{const cur=wrap.scrollLeft,diff=target-cur;
+    if(Math.abs(diff)<0.5){wrap.scrollLeft=target;stop();return}
+    let d=diff*0.2;if(Math.abs(d)<1)d=Math.sign(diff)*Math.min(1,Math.abs(diff));
+    wrap.scrollLeft=cur+d;if(Math.abs(wrap.scrollLeft-cur)<0.1&&Math.abs(diff)<2){stop();return}raf=requestAnimationFrame(step)};
+  const glide=to=>{target=to;if(!raf)raf=requestAnimationFrame(step)};addEventListener('resize',sync);
   new ResizeObserver(sync).observe(wrap);new MutationObserver(()=>requestAnimationFrame(sync)).observe($('#tbl'),{childList:true,subtree:true,attributes:true,attributeFilter:['style','class']});
   // Vertical wheel → horizontal scroll. On the bar: always. On the table: until it reaches the edge, then the page scrolls.
   const wheel=(e,always)=>{if(e.ctrlKey||Math.abs(e.deltaX)>Math.abs(e.deltaY))return;const max=wrap.scrollWidth-wrap.clientWidth;if(max<=1)return;
-    const d=e.deltaMode===1?e.deltaY*16:e.deltaY,at=wrap.scrollLeft;
-    if(!always&&((d>0&&at>=max-1)||(d<0&&at<=0)))return;
-    e.preventDefault();wrap.scrollLeft=at+d};
+    const d=e.deltaMode===1?e.deltaY*16:e.deltaMode===2?e.deltaY*wrap.clientWidth:e.deltaY,base=target??wrap.scrollLeft,next=Math.max(0,Math.min(max,base+d));
+    if(!always&&next===base)return;
+    e.preventDefault();glide(next)};
   bar.addEventListener('wheel',e=>wheel(e,true),{passive:false});
   wrap.addEventListener('wheel',e=>{if(e.target.closest('input,.menu'))return;wheel(e,false)},{passive:false});
   // Drag the thumb, or click the track to jump.
-  th.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();th.setPointerCapture(e.pointerId);th.classList.add('drag');
+  th.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();stop();th.setPointerCapture(e.pointerId);th.classList.add('drag');
     const x0=e.clientX,s0=wrap.scrollLeft,ratio=(wrap.scrollWidth-wrap.clientWidth)/(bar.clientWidth-6-th.offsetWidth);
     const mv=ev=>wrap.scrollLeft=s0+(ev.clientX-x0)*ratio;
     const up=()=>{th.classList.remove('drag');th.removeEventListener('pointermove',mv);th.removeEventListener('pointerup',up)};
     th.addEventListener('pointermove',mv);th.addEventListener('pointerup',up)});
   bar.addEventListener('pointerdown',e=>{if(e.target!==bar)return;const r=bar.getBoundingClientRect();
-    wrap.scrollTo({left:((e.clientX-r.left-3-th.offsetWidth/2)/(bar.clientWidth-6-th.offsetWidth))*(wrap.scrollWidth-wrap.clientWidth),behavior:'smooth'})});
+    const max=wrap.scrollWidth-wrap.clientWidth;glide(Math.max(0,Math.min(max,((e.clientX-r.left-3-th.offsetWidth/2)/(bar.clientWidth-6-th.offsetWidth))*max)))});
   requestAnimationFrame(sync);
 }
 
