@@ -545,13 +545,15 @@ $('#syncState').onclick=()=>syncCfg()?sync():openSyncDialog();
 document.addEventListener('visibilitychange',()=>{if(!syncCfg())return;if(document.hidden)sync();else if(Date.now()-lastSync>20e3)sync()});
 setInterval(()=>{if(syncCfg()&&!document.hidden&&Date.now()-lastSync>120e3)sync()},30e3);
 function openSyncDialog(){
-  const c=syncCfg()||{repo:'',token:'',path:'tracker-data.json'};
+  const owner=/\.github\.io$/.test(location.hostname)?location.hostname.split('.')[0]:'';
+  const c=syncCfg()||{repo:owner?owner+'/project-tracker-data':'',token:'',path:'tracker-data.json'};
+  const tokUrl='https://github.com/settings/personal-access-tokens/new?'+new URLSearchParams({name:'Project tracker sync',description:'Lets the project tracker read and save its data repo',...(owner?{target_name:owner}:{}),expires_in:'none',contents:'write'});
   const ov=document.createElement('div');ov.className='modalbg';
   ov.innerHTML=`<div class="modal"><h3>GitHub sync</h3>
   <p class="hint">Keeps your projects, notes and attachments in a <b>private</b> GitHub repo, so every device that opens this page sees the same data.</p>
   <label>Private data repo<input id="ghRepo" placeholder="username/project-tracker-data" value="${esc(c.repo)}"></label>
   <label>Access token<input id="ghTok" type="password" autocomplete="off" placeholder="github_pat_…" value="${esc(c.token)}"></label>
-  <p class="hint">Make a <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">fine-grained token</a>: Repository access → <i>Only select repositories</i> → your data repo; Permissions → <b>Contents: Read and write</b>. The token is stored only in this browser.</p>
+  <p class="hint">Make a <a href="${tokUrl}" target="_blank" rel="noopener">fine-grained token</a>: Repository access → <i>Only select repositories</i> → your data repo; Permissions → <b>Contents: Read and write</b>. The token is stored only in this browser.</p>
   <div class="mrow">${syncCfg()?'<button class="btn danger" data-a="off">Disconnect</button>':''}<span class="spacer"></span><button class="btn" data-a="cancel">Cancel</button><button class="btn primary" data-a="save">Save &amp; sync</button></div></div>`;
   document.body.append(ov);
   ov.onclick=e=>{const a=e.target===ov?'cancel':e.target.closest('button')?.dataset.a;if(!a)return;
