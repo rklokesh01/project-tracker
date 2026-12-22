@@ -102,6 +102,10 @@ tr:hover .openhint{opacity:1}
 .s-launched{background:#dcf8df;color:#1e7d2c}.s-paused{background:#ffe7d6;color:#95501a}.s-dropped{background:#ffe1e1;color:#9b1c1c}
 .pr-p1{background:#ffe1e1;color:#9b1c1c}.pr-p2{background:#fff1d6;color:#b06f06}.pr-p3{background:#e6eefb;color:#2f5a95}
 .c-tags{min-width:210px}
+.c-rev{min-width:180px}
+.revmenu{width:340px}
+.revmenu .rv{display:flex;flex-direction:column;align-items:flex-start;gap:3px;text-align:left}
+.revmenu .rv small{color:var(--muted);font-size:11.5px;font-weight:400;padding-left:4px}
 .c-tags{padding-top:5px;padding-bottom:5px}
 .c-tags .chip{margin:2px 6px 2px 0}
 .ph{color:#c2c2bd;font-size:12.5px}
@@ -119,6 +123,7 @@ input.date.overdue{color:#b3261e;font-weight:500}
 .empty-row td{padding:40px;text-align:center;color:var(--muted);cursor:default}
 .trashlink{display:block;border:0;background:none;color:var(--muted);font-size:12.5px;cursor:pointer;padding:6px 10px;margin-top:22px}
 .trashlink:hover{color:var(--ink)}
+.trashlink[hidden]{display:none}
 .tlist{max-height:55vh;overflow:auto;margin:6px -6px 4px;border-top:1px solid var(--line)}
 .trow{display:flex;align-items:center;gap:10px;padding:9px 6px;border-bottom:1px solid var(--line)}
 .trow .tn{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}
@@ -249,7 +254,7 @@ tr:has(.rowdel.armed) .openhint{opacity:0}
 <script>
 const STATUS=[{k:'idea',l:'Idea'},{k:'planned',l:'Planned'},{k:'building',l:'Building'},{k:'launched',l:'Launched'},{k:'paused',l:'Paused'},{k:'dropped',l:'Dropped'}];
 const PRIO=[{k:'p1',l:'High'},{k:'p2',l:'Medium'},{k:'p3',l:'Low'}];
-const COLS=[{k:'name',l:'Project'},{k:'status',l:'Status'},{k:'priority',l:'Priority'},{k:'tags',l:'Tags'},{k:'next',l:'Next action'},{k:'due',l:'Due'},{k:'progress',l:'To-dos'},{k:'updated',l:'Updated'}];
+const COLS=[{k:'name',l:'Project'},{k:'status',l:'Status'},{k:'priority',l:'Priority'},{k:'tags',l:'Tags'},{k:'rev',l:'Revenue'},{k:'next',l:'Next action'},{k:'due',l:'Due'},{k:'progress',l:'To-dos'},{k:'updated',l:'Updated'}];
 const TAGC=[['#e1e4ff','#2a37b8'],['#ffe7d6','#95501a'],['#dcf7ee','#0e7a5a'],['#f0e0fc','#6a22b0'],['#ffe1e8','#a3204a'],['#d4f5fb','#0b6573'],['#f1f5cc','#5f6810'],['#ececea','#4f4f4a']];
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -269,6 +274,22 @@ const ICN=(()=>{const W='#fff',dot='<circle cx="8" cy="8" r="7.2" fill="currentC
   p1:sv(dot+`<path d="M8 11.3V4.9M5.4 7.4L8 4.8l2.6 2.6" fill="none" stroke="${W}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>`),
   p2:sv(dot+`<rect x="4.6" y="5.6" width="6.8" height="1.8" rx=".9" fill="${W}"/><rect x="4.6" y="8.6" width="6.8" height="1.8" rx=".9" fill="${W}"/>`),
   p3:sv(dot+`<path d="M8 4.7v6.4M5.4 8.6L8 11.2l2.6-2.6" fill="none" stroke="${W}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>`)}})();
+// Revenue models: how a project makes money. Presets have icons; custom ones get a neutral $ pill.
+const REV=(()=>{const W='#fff',dot='<circle cx="8" cy="8" r="7.2" fill="currentColor"/>',sv=b=>`<svg class="ci" viewBox="0 0 16 16" aria-hidden="true">${dot}${b}</svg>`,
+  tx=t=>sv(`<text x="8" y="11.2" text-anchor="middle" font-size="9" font-weight="800" font-family="system-ui,sans-serif" fill="${W}">${t}</text>`);return[
+  {k:'Ads',d:'SEO / traffic → Google AdSense, display ads',bg:'#e1e4ff',fg:'#2a37b8',i:sv(`<circle cx="8" cy="8" r="3.6" fill="none" stroke="${W}" stroke-width="1.5"/><circle cx="8" cy="8" r="1.3" fill="${W}"/>`)},
+  {k:'Subscription',d:'Monthly / yearly plans (SaaS, apps)',bg:'#dcf8df',fg:'#1e7d2c',i:sv(`<path d="M11.2 6.2A3.6 3.6 0 0 0 4.6 7M4.8 9.8a3.6 3.6 0 0 0 6.6.8" fill="none" stroke="${W}" stroke-width="1.5" stroke-linecap="round"/><path d="M11.6 4.2v2.4H9.2M4.4 11.8V9.4h2.4" fill="none" stroke="${W}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>`)},
+  {k:'One-time sale',d:'Pay once: templates, lifetime deals, downloads',bg:'#fff1d6',fg:'#b06f06',i:tx('1')},
+  {k:'Retainer',d:'Monthly client retainers (agency, consulting)',bg:'#f0e0fc',fg:'#6a22b0',i:sv(`<rect x="4.4" y="5" width="7.2" height="6.4" rx="1.2" fill="none" stroke="${W}" stroke-width="1.4"/><path d="M4.6 7.4h6.8M6.3 3.9v2M9.7 3.9v2" stroke="${W}" stroke-width="1.4" stroke-linecap="round"/>`)},
+  {k:'Freemium',d:'Free tier, paid upgrade',bg:'#d4f5fb',fg:'#0b6573',i:sv(`<path d="M8 3.9l1.2 2.5 2.7.4-2 1.9.5 2.7L8 10.1l-2.4 1.3.5-2.7-2-1.9 2.7-.4z" fill="${W}"/>`)},
+  {k:'Affiliate',d:'Commission on referred sales',bg:'#ffe1e8',fg:'#a3204a',i:tx('%')},
+  {k:'Usage-based',d:'Pay per use / credits / API calls',bg:'#f1f5cc',fg:'#5f6810',i:sv(`<path d="M8.9 3.8L5.3 8.7h2.6l-.8 3.5 3.6-4.9H8.1z" fill="${W}"/>`)},
+  {k:'Services',d:'Projects, freelance, done-for-you work',bg:'#ffe7d6',fg:'#95501a',i:sv(`<path d="M4.3 5.6c0-.9.7-1.5 1.5-1.5h4.4c.8 0 1.5.6 1.5 1.5v3c0 .9-.7 1.5-1.5 1.5H7.4l-2 1.6v-1.6h-.1c-.8 0-1-.6-1-1.5z" fill="${W}"/>`)},
+  {k:'Sponsorship',d:'Sponsors, brand deals, newsletter ads',bg:'#ffe1e1',fg:'#9b1c1c',i:sv(`<path d="M8 11.6S4.3 9.4 4.3 6.9A2 2 0 0 1 8 5.8a2 2 0 0 1 3.7 1.1c0 2.5-3.7 4.7-3.7 4.7z" fill="${W}"/>`)},
+  {k:'Licensing',d:'License fees, white-label, royalties',bg:'#ececea',fg:'#4f4f4a',i:sv(`<circle cx="6.6" cy="8" r="2" fill="none" stroke="${W}" stroke-width="1.5"/><path d="M8.6 8h3.3M10.6 8v1.6" stroke="${W}" stroke-width="1.5" stroke-linecap="round"/>`)}]})();
+const REVC=['#e6f4ea','#1f6b3a'],revIc='<svg class="ci" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7.2" fill="currentColor"/><text x="8" y="11.2" text-anchor="middle" font-size="9" font-weight="800" font-family="system-ui,sans-serif" fill="#fff">$</text></svg>';
+const revs=p=>p.rev||[];
+function revChip(k){const r=REV.find(x=>x.k===k);return `<span class="chip hasic" style="background:${r?r.bg:REVC[0]};color:${r?r.fg:REVC[1]}">${r?r.i:revIc}${esc(k)}</span>`}
 const stChip=k=>`<span class="chip hasic s-${k}">${ICN[k]||''}${lbl(STATUS,k)}</span>`;
 const prChip=k=>`<span class="chip hasic pr-${k}">${ICN[k]||''}${lbl(PRIO,k)}</span>`;
 function ago(t){const s=(Date.now()-t)/1e3;if(s<60)return'just now';if(s<3600)return Math.floor(s/60)+'m ago';if(s<86400)return Math.floor(s/3600)+'h ago';if(s<604800)return Math.floor(s/86400)+'d ago';return new Date(t).toLocaleDateString(undefined,{month:'short',day:'numeric'})}
@@ -308,7 +329,7 @@ function blank(){const n=Date.now();return{id:uid(),name:'',status:'idea',priori
 /* ---------- table ---------- */
 function filtered(){
   const q=$('#search').value.trim().toLowerCase();
-  let list=live().filter(p=>(!statusFilter.size||statusFilter.has(p.status))&&(!tagFilter||p.tags.includes(tagFilter))&&(!q||(p.name+' '+p.next+' '+p.tags.join(' ')+' '+parseNotes(p.notes).textContent).toLowerCase().includes(q)));
+  let list=live().filter(p=>(!statusFilter.size||statusFilter.has(p.status))&&(!tagFilter||p.tags.includes(tagFilter))&&(!q||(p.name+' '+p.next+' '+p.tags.join(' ')+' '+revs(p).join(' ')+' '+(p.revNote||'')+' '+parseNotes(p.notes).textContent).toLowerCase().includes(q)));
   return sortList(list);
 }
 // Sorting shared by the table and drag-reorder. 'manual' = your dragged order; new projects go on top.
@@ -321,6 +342,7 @@ function sortList(list){
     status:(a,b)=>si(a.status)-si(b.status)||pi(a.priority)-pi(b.priority)||b.updated-a.updated,
     priority:(a,b)=>pi(a.priority)-pi(b.priority)||si(a.status)-si(b.status),
     tags:(a,b)=>(a.tags[0]||'~').localeCompare(b.tags[0]||'~'),
+    rev:(a,b)=>(revs(a)[0]||'~').localeCompare(revs(b)[0]||'~'),
     next:(a,b)=>(a.next||'~').localeCompare(b.next||'~'),
     due:(a,b)=>(a.due||'9999').localeCompare(b.due||'9999'),
     progress:(a,b)=>{const x=progress(a),y=progress(b);return(x.total?x.done/x.total:-1)-(y.total?y.done/y.total:-1)},
@@ -334,6 +356,7 @@ function rowHTML(p){
   <td><span data-act="status">${stChip(p.status)}</span></td>
   <td><span data-act="prio">${prChip(p.priority)}</span></td>
   <td class="c-tags" data-act="tags">${p.tags.length?p.tags.map(tagChip).join(''):'<span class="ph">+ Add tag</span>'}</td>
+  <td class="c-tags c-rev" data-act="rev"${p.revNote?` title="${esc(p.revNote)}"`:''}>${revs(p).length?revs(p).map(revChip).join(''):'<span class="ph">+ How it earns</span>'}</td>
   <td><input class="cell" data-f="next" value="${esc(p.next)}" placeholder="What's next?"></td>
   <td><input type="date" class="cell date ${od?'overdue':''}" data-f="due" value="${esc(p.due)}"></td>
   <td>${pr.total?`<div class="prog"><div class="b"><i style="width:${Math.round(pr.done/pr.total*100)}%"></i></div>${pr.done}/${pr.total}</div>`:'<span class="ph">—</span>'}</td>
@@ -491,6 +514,7 @@ function handleAct(act,p,el,after){
   if(act==='status')pick(el,STATUS,p.status,stChip,k=>{p.status=k;saveSoon(p);after()});
   else if(act==='prio')pick(el,PRIO,p.priority,prChip,k=>{p.priority=k;saveSoon(p);after()});
   else if(act==='tags')tagEditor(el,p,after);
+  else if(act==='rev')revEditor(el,p,after);
 }
 
 /* ---------- project page ---------- */
@@ -516,12 +540,28 @@ async function hidePage(){
   const root=$('#pageRoot');root.classList.remove('open');document.body.style.overflow='';
   setTimeout(()=>{if(!current)root.hidden=true},180);render();
 }
+function revEditor(anchor,p,after){
+  const m=popup(anchor);m.classList.add('revmenu');m.innerHTML=`<input placeholder="Search or add your own…"><div class="list"></div>`;
+  const inp=m.querySelector('input'),list=m.querySelector('.list');
+  const draw=()=>{const raw=inp.value.trim(),q=raw.toLowerCase(),cur=revs(p);
+    const custom=[...new Set([...live().flatMap(revs),...cur])].filter(k=>!REV.some(r=>r.k===k));
+    const opts=[...REV.map(r=>({k:r.k,d:r.d})),...custom.map(k=>({k,d:'Your own'}))].filter(o=>(o.k+' '+o.d).toLowerCase().includes(q));
+    let h=opts.map(o=>`<button data-t="${esc(o.k)}"><span class="rv">${revChip(o.k)}<small>${esc(o.d)}</small></span><span class="ck">${cur.includes(o.k)?'✓':''}</span></button>`).join('');
+    if(raw&&!opts.some(o=>o.k.toLowerCase()===q))h+=`<button data-t="${esc(raw)}"><span>Add&nbsp; ${revChip(raw)}</span></button>`;
+    list.innerHTML=h};
+  const toggle=t=>{const cur=revs(p);p.rev=cur.includes(t)?cur.filter(x=>x!==t):[...cur,t];saveSoon(p);inp.value='';draw();after();inp.focus()};
+  list.onclick=e=>{const b=e.target.closest('button');if(b)toggle(b.dataset.t)};
+  inp.oninput=draw;inp.onkeydown=e=>{if(e.key==='Enter'&&inp.value.trim())toggle(inp.value.trim());if(e.key==='Escape'){e.stopPropagation();closeMenu()}};
+  draw();m._place();inp.focus();
+}
 function renderProps(){
   const p=current;
   $('#props').innerHTML=`
   <label>Status</label><div><span data-act="status">${stChip(p.status)}</span></div>
   <label>Priority</label><div><span data-act="prio">${prChip(p.priority)}</span></div>
   <label>Tags</label><div data-act="tags" style="cursor:pointer">${p.tags.length?p.tags.map(tagChip).join(''):'<span class="ph">+ Add tag</span>'}</div>
+  <label>Revenue</label><div data-act="rev" style="cursor:pointer">${revs(p).length?revs(p).map(revChip).join(''):'<span class="ph">+ How it earns</span>'}</div>
+  <label>Revenue plan</label><div><input class="cell" data-f="revNote" value="${esc(p.revNote||'')}" placeholder="e.g. Rank on Google for “pdf to jpg”, monetise with AdSense"></div>
   <label>Next action</label><div><input class="cell" data-f="next" value="${esc(p.next)}" placeholder="What's the very next step?"></div>
   <label>Due</label><div><input type="date" class="cell date" data-f="due" value="${esc(p.due)}"></div>
   <label>Link</label><div><input class="cell" data-f="link" value="${esc(p.link)}" placeholder="Repo, site, Figma…">${p.link?`<a class="ext" href="${esc(p.link)}" target="_blank" rel="noopener">Open ↗</a>`:''}</div>`;
@@ -543,7 +583,7 @@ function armOrConfirm(btn,label){
   return false;
 }
 const imgIds=p=>[...(p.notes||'').matchAll(/data-id="([^"]+)"/g)].map(m=>m[1]);
-function isBlank(p){return !p.example&&!(p.name||'').trim()&&!(p.next||'').trim()&&!p.due&&!(p.link||'').trim()&&!p.tags.length&&!imgIds(p).length&&!parseNotes(p.notes).textContent.trim()&&!parseNotes(p.notes).querySelector('li,img,hr')}
+function isBlank(p){return !p.example&&!(p.name||'').trim()&&!(p.next||'').trim()&&!p.due&&!(p.link||'').trim()&&!p.tags.length&&!revs(p).length&&!(p.revNote||'').trim()&&!imgIds(p).length&&!parseNotes(p.notes).textContent.trim()&&!parseNotes(p.notes).querySelector('li,img,hr')}
 // Permanently remove a project, its attachments, and record a tombstone so sync deletes it everywhere.
 async function purgeProject(p){
   pending.delete(p);for(const id of imgIds(p))await del('images',id);
