@@ -425,10 +425,11 @@ const byId=id=>projects.find(p=>p.id===id);
 let colW=(()=>{try{return JSON.parse(localStorage.getItem('tracker-colw')||'null')}catch{return null}})(),noSortUntil=0;
 function applyColW(){const t=$('#tbl');
   if(!colW){t.classList.remove('fixed');t.style.width='';$('#cols').innerHTML='';return}
-  t.classList.add('fixed');$('#cols').innerHTML=COLS.map(c=>`<col style="width:${colW[c.k]||120}px">`).join('');
-  t.style.width=COLS.reduce((a,c)=>a+(colW[c.k]||120),0)+'px'}
+  t.classList.add('fixed');const dw={name:300,tags:210,rev:200,next:200};$('#cols').innerHTML=COLS.map(c=>`<col style="width:${colW[c.k]||dw[c.k]||120}px">`).join('');
+  t.style.width=COLS.reduce((a,c)=>a+(colW[c.k]||dw[c.k]||120),0)+'px'}
 $('#thead').addEventListener('pointerdown',e=>{const g=e.target.closest('.colgrip');if(!g)return;e.preventDefault();e.stopPropagation();
-  if(!colW){colW={};[...$('#thead').children].forEach((th,i)=>colW[COLS[i].k]=Math.ceil(th.getBoundingClientRect().width)+1)}
+  // Measure any column without a saved width (e.g. a column added after widths were saved).
+  colW=colW||{};[...$('#thead').children].forEach((th,i)=>{if(!(colW[COLS[i].k]>0))colW[COLS[i].k]=Math.ceil(th.getBoundingClientRect().width)+1})
   const k=g.dataset.k,x0=e.clientX,w0=colW[k];g.classList.add('on');document.body.classList.add('resizing');g.setPointerCapture(e.pointerId);
   const mv=ev=>{colW[k]=Math.max(k==='name'?140:56,Math.round(w0+ev.clientX-x0));applyColW()};
   const up=()=>{g.classList.remove('on');document.body.classList.remove('resizing');g.removeEventListener('pointermove',mv);g.removeEventListener('pointerup',up);
