@@ -41,6 +41,11 @@ h1{font-size:34px;font-weight:700;letter-spacing:-.02em;margin:0 0 2px;outline:n
 .fchip.on{border-color:var(--ink);color:var(--ink);background:var(--hover)}
 select.tagsel{-webkit-appearance:none;appearance:none;border:1px solid var(--line);border-radius:8px;padding:6px 32px 6px 12px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%238b8b86' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 12px center;outline:none;cursor:pointer;font-size:13px;color:var(--ink)}
 select.tagsel:hover{background-color:var(--hover)}
+select.tagsel.on{border-color:var(--ink);color:var(--ink);background-color:var(--hover);font-weight:600}
+.clearf{border:0;background:none;color:var(--muted);font-size:12.5px;cursor:pointer;padding:6px 8px;border-radius:8px;white-space:nowrap}
+.clearf:hover{color:var(--ink);background:var(--hover)}
+.clearf[hidden]{display:none}
+.empty-row .clearf{margin-left:6px;color:var(--accent)}
 select.tagsel:focus-visible{box-shadow:0 0 0 2px #e3ebfd}
 .tablewrap{overflow-x:auto;border-top:1px solid var(--line);scrollbar-width:none;overscroll-behavior-x:contain}
 .tablewrap::-webkit-scrollbar{display:none}
@@ -202,6 +207,7 @@ tr:has(.rowdel.armed) .openhint{opacity:0}
     <input class="search" id="search" placeholder="Search projects, notes, tags…">
     <div class="fchips" id="fchips"></div>
     <select class="tagsel" id="tagsel"></select>
+    <button class="clearf" id="clearF" hidden>✕ Clear filters</button>
     <div class="spacer"></div>
     <button class="btn" id="moreBtn">•••</button>
     <button class="btn primary" id="newBtn">+ New project</button>
@@ -366,7 +372,7 @@ function render(){
   $('#thead').innerHTML=COLS.map(c=>`<th data-sort="${c.k}">${c.l}${sortKey===c.k?`<span class="arr">${sortDir>0?'▲':'▼'}</span>`:''}<span class="colgrip" data-k="${c.k}" title="Drag to resize · double-click to reset"></span></th>`).join('');
   applyColW();
   const list=filtered();
-  $('#tbody').innerHTML=list.length?list.map(rowHTML).join(''):`<tr class="empty-row"><td colspan="8">${live().length?'No projects match these filters.':'No projects yet — click “+ New project” to add your first one.'}</td></tr>`;
+  $('#tbody').innerHTML=list.length?list.map(rowHTML).join(''):`<tr class="empty-row"><td colspan="${COLS.length}">${live().length?'No projects match these filters. <button class="clearf" data-clear>Clear filters</button>':'No projects yet — click “+ New project” to add your first one.'}</td></tr>`;
   const L=live(),counts=STATUS.map(s=>[s,L.filter(p=>p.status===s.k).length]).filter(x=>x[1]&&['building','planned'].includes(x[0].k));
   $('#sub').textContent=`${L.length} project${L.length===1?'':'s'}`+counts.map(([s,n])=>` · ${n} ${s.l.toLowerCase()}`).join('');
   $('#fchips').innerHTML=STATUS.map(s=>`<button class="fchip ${statusFilter.has(s.k)?'on':''}" data-k="${s.k}">${s.l}</button>`).join('');
@@ -374,6 +380,8 @@ function render(){
   const tn=trashed().length;$('#trashLink').hidden=!tn;$('#trashLink').textContent=`🗑 Trash (${tn})`;
   if(tagFilter&&!tags.includes(tagFilter))tagFilter='';
   $('#tagsel').innerHTML=`<option value="">All tags</option>`+tags.map(t=>`<option ${t===tagFilter?'selected':''}>${esc(t)}</option>`).join('');
+  $('#tagsel').classList.toggle('on',!!tagFilter);
+  $('#clearF').hidden=!(tagFilter||statusFilter.size||$('#search').value.trim());
 }
 const byId=id=>projects.find(p=>p.id===id);
 
@@ -429,6 +437,9 @@ $('#thead').onclick=e=>{const th=e.target.closest('th');if(!th||e.target.closest
 $('#fchips').onclick=e=>{const b=e.target.closest('.fchip');if(!b)return;statusFilter.has(b.dataset.k)?statusFilter.delete(b.dataset.k):statusFilter.add(b.dataset.k);render()};
 $('#tagsel').onchange=e=>{tagFilter=e.target.value;render()};
 $('#search').oninput=render;
+function clearFilters(){tagFilter='';statusFilter.clear();$('#search').value='';render()}
+$('#clearF').onclick=clearFilters;
+document.addEventListener('click',e=>{if(e.target.closest('[data-clear]'))clearFilters()});
 /* ---------- drag rows to reorder (lift, floating card, sliding rows, settle) ---------- */
 let noOpenUntil=0;
 const buzz=ms=>{try{navigator.vibrate&&navigator.vibrate(ms)}catch{}};
