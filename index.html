@@ -151,8 +151,10 @@ input.date.overdue{color:#b3261e;font-weight:500}
 .ptop{display:flex;align-items:center;gap:8px;padding:12px 18px;color:var(--muted);font-size:12.5px}
 .ptop .x{border:0;background:none;cursor:pointer;font-size:18px;color:var(--muted);padding:2px 8px;border-radius:6px}
 .ptop .x:hover{background:var(--hover);color:var(--ink)}
+#crumb{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#saved{flex:none}
 .pin{padding:8px 72px 140px}
-.ptitle{font-size:36px;font-weight:600;letter-spacing:-.022em;border:0;outline:0;width:100%;padding:0;margin:8px 0 10px}
+.ptitle{display:block;font:inherit;font-size:36px;font-weight:600;line-height:1.18;letter-spacing:-.022em;color:var(--ink);border:0;outline:0;width:100%;padding:0;margin:8px 0 10px;resize:none;overflow:hidden;background:transparent;overflow-wrap:anywhere}
 .ptitle::placeholder{color:#d0d0cb}
 .props{display:grid;grid-template-columns:130px 1fr;gap:2px 10px;margin:6px 0 18px;padding-bottom:16px;border-bottom:1px solid var(--line)}
 .props>label{color:var(--muted);padding:6px 0;font-size:13.5px}
@@ -229,7 +231,7 @@ tr:has(.rowdel.armed) .openhint{opacity:0}
   <div class="page" id="page">
     <div class="ptop"><button class="x" id="closeBtn" title="Close (Esc)">✕</button><span id="crumb"></span><span class="spacer"></span><span id="saved"></span></div>
     <div class="pin">
-      <input class="ptitle" id="ptitle" placeholder="Untitled project">
+      <textarea class="ptitle" id="ptitle" rows="1" placeholder="Untitled project"></textarea>
       <div class="props" id="props"></div>
       <div class="toolbar" id="toolbar">
         <button data-cmd="p" title="Text">Aa</button>
@@ -538,7 +540,7 @@ function showPage(id){
   const p=byId(id);if(!p)return;if(current&&current!==p)saveNotes();current=p;
   const root=$('#pageRoot');root.hidden=false;requestAnimationFrame(()=>root.classList.add('open'));
   document.body.style.overflow='hidden';
-  $('#ptitle').value=p.name;$('#crumb').textContent=$('#title').textContent.trim()+' / '+(p.name||'Untitled');
+  $('#ptitle').value=p.name;requestAnimationFrame(fitTitle);$('#crumb').textContent=$('#title').textContent.trim()+' / '+(p.name||'Untitled');
   $('#saved').textContent='';renderProps();{const d=$('#delBtn');clearTimeout(d._t);if(d.classList.contains('armed')){d.classList.remove('armed');d.innerHTML=d._orig}}
   $('#notes').innerHTML=p.notes||'';hydrate($('#notes'));
   $('#meta').textContent=`Created ${new Date(p.created).toLocaleDateString(undefined,{year:'numeric',month:'short',day:'numeric'})} · Edited ${ago(p.updated)}`;
@@ -580,7 +582,10 @@ function renderProps(){
 $('#props').addEventListener('click',e=>{const a=e.target.closest('[data-act]');if(a)handleAct(a.dataset.act,current,a,renderProps)});
 $('#props').addEventListener('input',e=>{const f=e.target.dataset.f;if(f){current[f]=e.target.value;saveSoon(current)}});
 $('#props').addEventListener('change',e=>{if(e.target.dataset.f==='link')renderProps()});
-$('#ptitle').addEventListener('input',e=>{current.name=e.target.value;$('#crumb').textContent=$('#title').textContent.trim()+' / '+(current.name||'Untitled');saveSoon(current)});
+// Title wraps onto more lines instead of scrolling sideways; it stays a single line of text (no line breaks).
+function fitTitle(){const t=$('#ptitle');t.style.height='auto';t.style.height=t.scrollHeight+'px'}
+addEventListener('resize',()=>{if(current)fitTitle()});
+$('#ptitle').addEventListener('input',e=>{if(/\n/.test(e.target.value))e.target.value=e.target.value.replace(/\s*\n\s*/g,' ');fitTitle();current.name=e.target.value;$('#crumb').textContent=$('#title').textContent.trim()+' / '+(current.name||'Untitled');saveSoon(current)});
 $('#ptitle').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('#notes').focus()}});
 $('#closeBtn').onclick=closeProject;$('#scrim').onclick=closeProject;
 $('#delBtn').onclick=e=>{if(armOrConfirm(e.currentTarget,'Click again to delete'))deleteProject(current)};
