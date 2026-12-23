@@ -170,7 +170,13 @@ input.date.overdue{color:#b3261e;font-weight:500}
 .notes h2{font-size:20px;margin:20px 0 4px}
 .notes p{margin:4px 0}
 .notes blockquote{border-left:3px solid var(--ink);margin:8px 0;padding:2px 14px;color:#4a4a45}
-.notes a{color:var(--accent)}
+.notes a{color:var(--accent);text-decoration:underline;text-decoration-color:#b9cdf6;text-underline-offset:2px;cursor:text}
+.lcard{position:fixed;z-index:95;display:flex;align-items:center;gap:10px;background:#fff;border:1px solid var(--line);border-radius:9px;padding:5px 6px 5px 10px;box-shadow:0 6px 20px rgba(0,0,0,.1);font-size:12.5px}
+.lcard[hidden]{display:none}
+.lcard a{color:var(--accent);font-weight:600;text-decoration:none}
+.lcard span{color:var(--muted);max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lcard button{border:0;background:var(--hover);border-radius:6px;padding:3px 8px;font-size:12px;cursor:pointer;color:var(--muted)}
+.lcard button:hover{color:var(--ink)}
 .notes img{max-width:100%;border-radius:8px;display:block;margin:12px 0;cursor:zoom-in;border:1px solid var(--line)}
 .notes img:hover{outline:2px solid #dfe8fd}
 .notes a.file{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:7px;padding:3px 10px;text-decoration:none;color:var(--ink);background:#fafaf8;margin:2px 0;font-size:14px;cursor:pointer}
@@ -403,13 +409,14 @@ const byId=id=>projects.find(p=>p.id===id);
     wrap.scrollLeft=cur+d;if(Math.abs(wrap.scrollLeft-cur)<0.1&&Math.abs(diff)<2){stop();return}raf=requestAnimationFrame(step)};
   const glide=to=>{target=to;if(!raf)raf=requestAnimationFrame(step)};addEventListener('resize',sync);
   new ResizeObserver(sync).observe(wrap);new MutationObserver(()=>requestAnimationFrame(sync)).observe($('#tbl'),{childList:true,subtree:true,attributes:true,attributeFilter:['style','class']});
-  // Vertical wheel → horizontal scroll. On the bar: always. On the table: until it reaches the edge, then the page scrolls.
+  // Vertical wheel → horizontal scroll, on both the bar and the table.
   const wheel=(e,always)=>{if(e.ctrlKey||Math.abs(e.deltaX)>Math.abs(e.deltaY))return;const max=wrap.scrollWidth-wrap.clientWidth;if(max<=1)return;
     const d=e.deltaMode===1?e.deltaY*16:e.deltaMode===2?e.deltaY*wrap.clientWidth:e.deltaY,base=target??wrap.scrollLeft,next=Math.max(0,Math.min(max,base+d));
     if(!always&&next===base)return;
     e.preventDefault();glide(next)};
   bar.addEventListener('wheel',e=>wheel(e,true),{passive:false});
-  wrap.addEventListener('wheel',e=>{if(e.target.closest('input,.menu'))return;wheel(e,false)},{passive:false});
+  // Over the table the wheel only scrolls sideways (the page doesn't move), as long as the table is wider than the screen.
+  wrap.addEventListener('wheel',e=>wheel(e,true),{passive:false});
   // Drag the thumb, or click the track to jump.
   th.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();stop();th.setPointerCapture(e.pointerId);th.classList.add('drag');
     const x0=e.clientX,s0=wrap.scrollLeft,ratio=(wrap.scrollWidth-wrap.clientWidth)/(bar.clientWidth-6-th.offsetWidth);
@@ -543,7 +550,7 @@ function showPage(id){
   document.body.style.overflow='hidden';
   $('#ptitle').value=p.name;requestAnimationFrame(fitTitle);$('#crumb').textContent=$('#title').textContent.trim()+' / '+(p.name||'Untitled');
   $('#saved').textContent='';renderProps();{const d=$('#delBtn');clearTimeout(d._t);if(d.classList.contains('armed')){d.classList.remove('armed');d.innerHTML=d._orig}}
-  $('#notes').innerHTML=p.notes||'';hydrate($('#notes'));
+  $('#notes').innerHTML=p.notes||'';hydrate($('#notes'));$('#notes').querySelectorAll('a[href]:not(.file)').forEach(a=>{const u=extUrl(a.getAttribute('href'));if(u)a.setAttribute('href',u)});
   $('#meta').textContent=`Created ${new Date(p.created).toLocaleDateString(undefined,{year:'numeric',month:'short',day:'numeric'})} · Edited ${ago(p.updated)}`;
   $('#page').scrollTop=0;
   if(!p.name)setTimeout(()=>$('#ptitle').focus(),60);
@@ -578,11 +585,14 @@ function renderProps(){
   <label>Revenue plan</label><div><input class="cell" data-f="revNote" value="${esc(p.revNote||'')}" placeholder="e.g. Rank on Google for “pdf to jpg”, monetise with AdSense"></div>
   <label>Next action</label><div><input class="cell" data-f="next" value="${esc(p.next)}" placeholder="What's the very next step?"></div>
   <label>Due</label><div><input type="date" class="cell date" data-f="due" value="${esc(p.due)}"></div>
-  <label>Link</label><div><input class="cell" data-f="link" value="${esc(p.link)}" placeholder="Repo, site, Figma…">${p.link?`<a class="ext" href="${esc(p.link)}" target="_blank" rel="noopener">Open ↗</a>`:''}</div>`;
+  <label>Link</label><div><input class="cell" data-f="link" value="${esc(p.link)}" placeholder="Repo, site, Figma…">${extUrl(p.link)?`<a class="ext" href="${esc(extUrl(p.link))}" target="_blank" rel="noopener">Open ↗</a>`:''}</div>`;
 }
 $('#props').addEventListener('click',e=>{const a=e.target.closest('[data-act]');if(a)handleAct(a.dataset.act,current,a,renderProps)});
 $('#props').addEventListener('input',e=>{const f=e.target.dataset.f;if(f){current[f]=e.target.value;saveSoon(current)}});
-$('#props').addEventListener('change',e=>{if(e.target.dataset.f==='link')renderProps()});
+$('#props').addEventListener('change',e=>{if(e.target.dataset.f!=='link')return;
+  const v=e.target.value.trim(),u=extUrl(v);if(v&&u&&u!==v){current.link=u;saveSoon(current)}renderProps()});
+// Fix links saved earlier without https:// (once, on load).
+function fixOldLinks(){projects.forEach(p=>{const v=(p.link||'').trim(),u=extUrl(v);if(v&&u&&u!==v){p.link=u;saveSoon(p)}})}
 // Title wraps onto more lines instead of scrolling sideways; it stays a single line of text (no line breaks).
 function fitTitle(){const t=$('#ptitle');t.style.height='auto';t.style.height=t.scrollHeight+'px'}
 addEventListener('resize',()=>{if(current)fitTitle()});
@@ -600,6 +610,11 @@ function armOrConfirm(btn,label){
   return false;
 }
 const imgIds=p=>[...(p.notes||'').matchAll(/data-id="([^"]+)"/g)].map(m=>m[1]);
+// Turn what people type ("sarkarichart.com", "www.x.com/y") into a real web address, so it never opens as a page of the tracker itself.
+function extUrl(u){u=(u||'').trim();if(!u)return'';
+  if(/^(https?:|mailto:|tel:)/i.test(u))return u;
+  if(/^[a-z][a-z0-9+.-]*:/i.test(u))return'';   // block javascript: and other odd schemes
+  return'https://'+u.replace(/^\/+/,'')}
 function isBlank(p){return !p.example&&!(p.name||'').trim()&&!(p.next||'').trim()&&!p.due&&!(p.link||'').trim()&&!p.tags.length&&!revs(p).length&&!(p.revNote||'').trim()&&!imgIds(p).length&&!parseNotes(p.notes).textContent.trim()&&!parseNotes(p.notes).querySelector('li,img,hr')}
 // Permanently remove a project, its attachments, and record a tombstone so sync deletes it everywhere.
 async function purgeProject(p){
@@ -676,9 +691,42 @@ async function attach(files){
   }
   saveNotes();toast(files.length>1?`${files.length} attachments added`:'Attachment added');
 }
+/* ---------- links in notes: paste, type, hover to open ---------- */
+const TLD='com|in|io|dev|app|net|org|co|ai|xyz|me|so|site|tech|store|blog|info|biz|us|uk|gg|tv|ly|to|sh|cc|online|live|pro|page|link|edu|gov|news|shop|design|studio|cloud|tools|world';
+const URL1=new RegExp(`^(https?:\\/\\/[^\\s<]+|www\\.[^\\s<]+\\.[^\\s<]+|[a-z0-9][a-z0-9-]*(?:\\.[a-z0-9-]+)*\\.(?:${TLD})(?:[\\/?#][^\\s<]*)?)$`,'i');
+const URLG=new RegExp(`(https?:\\/\\/[^\\s<]+|www\\.[^\\s<]+\\.[^\\s<]+|\\b[a-z0-9][a-z0-9-]*(?:\\.[a-z0-9-]+)*\\.(?:${TLD})\\b(?:[\\/?#][^\\s<]*)?)`,'gi');
+const trimP=u=>{const m=u.match(/^(.*?)([.,;:!?)\]'"]*)$/);return[m[1],m[2]]};
+const aTag=t=>`<a href="${esc(extUrl(t))}">${esc(t)}</a>`;
+function linkify(text){let out='',last=0;URLG.lastIndex=0;for(const m of text.matchAll(URLG)){const[u,tail]=trimP(m[0]);out+=esc(text.slice(last,m.index))+(u?aTag(u):'')+esc(tail);last=m.index+m[0].length}return(out+esc(text.slice(last))).replace(/\r?\n/g,'<br>')}
 notes.addEventListener('paste',e=>{const files=[...e.clipboardData.files];e.preventDefault();
   if(files.length)return attach(files);
-  document.execCommand('insertText',false,e.clipboardData.getData('text/plain'))});
+  const t=e.clipboardData.getData('text/plain'),one=t.trim(),sel=getSelection();
+  if(URL1.test(one)&&!/\s/.test(one)){
+    if(sel.rangeCount&&!sel.isCollapsed)document.execCommand('createLink',false,extUrl(one));   // paste a URL onto selected words → link them
+    else document.execCommand('insertHTML',false,aTag(one)+'&nbsp;');
+  }else if(URLG.test(t)){URLG.lastIndex=0;document.execCommand('insertHTML',false,linkify(t))}
+  else document.execCommand('insertText',false,t);
+  URLG.lastIndex=0;saveNotes()});
+// Typing a web address then Space or Enter turns it into a link.
+notes.addEventListener('keydown',e=>{if(e.key!==' '&&e.key!=='Enter')return;const sel=getSelection();if(!sel.isCollapsed||!sel.rangeCount)return;
+  const n=sel.anchorNode,off=sel.anchorOffset;if(!n||n.nodeType!==3||n.parentElement.closest('a'))return;
+  const m=n.textContent.slice(0,off).match(/(\S+)$/);if(!m)return;const[u]=trimP(m[1]);if(!u||!URL1.test(u))return;
+  const start=off-m[1].length,r=document.createRange();r.setStart(n,start);r.setEnd(n,start+u.length);
+  const a=document.createElement('a');a.href=extUrl(u);r.surroundContents(a);
+  const after=document.createRange();after.setStartAfter(a);after.collapse(true);
+  if(a.nextSibling&&a.nextSibling.nodeType===3){after.setStart(a.nextSibling,Math.min(m[1].length-u.length,a.nextSibling.length))}
+  sel.removeAllRanges();sel.addRange(after);saveNotes()});
+// Hover a link to get an "Open" button (plain clicks keep editing; Cmd/Ctrl-click opens straight away).
+const lcard=document.createElement('div');lcard.className='lcard';lcard.hidden=true;document.body.append(lcard);let lcT,lcA;
+const hideL=()=>{lcT=setTimeout(()=>{lcard.hidden=true;lcA=null},250)};
+notes.addEventListener('mouseover',e=>{const a=e.target.closest('a[href]:not(.file)');if(!a||a===lcA)return;clearTimeout(lcT);lcA=a;
+  const u=extUrl(a.getAttribute('href'));if(!u)return;let host=u;try{host=new URL(u).host.replace(/^www\./,'')}catch{}
+  lcard.innerHTML=`<a href="${esc(u)}" target="_blank" rel="noopener">Open ↗</a><span>${esc(host)}</span><button title="Remove link">Unlink</button>`;
+  lcard.querySelector('button').onclick=()=>{const r=document.createRange();r.selectNodeContents(lcA);const sel=getSelection();sel.removeAllRanges();sel.addRange(r);document.execCommand('unlink');sel.collapseToEnd();saveNotes();lcard.hidden=true;lcA=null};
+  const b=a.getBoundingClientRect();lcard.hidden=false;lcard.style.left=Math.min(innerWidth-lcard.offsetWidth-8,b.left)+'px';lcard.style.top=(b.bottom+6)+'px'});
+notes.addEventListener('mouseout',e=>{if(e.target.closest('a[href]'))hideL()});
+lcard.addEventListener('mouseenter',()=>clearTimeout(lcT));lcard.addEventListener('mouseleave',hideL);
+notes.addEventListener('scroll',()=>{lcard.hidden=true;lcA=null});$('#pageRoot').addEventListener('scroll',()=>{lcard.hidden=true;lcA=null},true);
 notes.addEventListener('dragover',e=>{if([...e.dataTransfer.types].includes('Files')){e.preventDefault();notes.classList.add('drop')}});
 notes.addEventListener('dragleave',()=>notes.classList.remove('drop'));
 notes.addEventListener('drop',e=>{notes.classList.remove('drop');const files=[...e.dataTransfer.files];if(!files.length)return;e.preventDefault();
@@ -693,7 +741,7 @@ notes.addEventListener('click',e=>{
   const file=e.target.closest('a.file');
   if(file){e.preventDefault();const a=document.createElement('a');a.href=file.href;a.download=file.getAttribute('download')||'file';a.click();return}
   const link=e.target.closest('a[href]');
-  if(link&&(e.metaKey||e.ctrlKey))window.open(link.href,'_blank','noopener');
+  if(link&&(e.metaKey||e.ctrlKey)){const u=extUrl(link.getAttribute('href'));if(u)window.open(u,'_blank','noopener')}
 });
 $('#toolbar').addEventListener('mousedown',e=>{if(e.target.closest('button'))e.preventDefault()});
 $('#toolbar').addEventListener('click',e=>{
@@ -702,7 +750,7 @@ $('#toolbar').addEventListener('click',e=>{
   restoreCaret();
   if(['p','h1','h2'].includes(c))document.execCommand('formatBlock',false,c);
   else if(c==='quote')document.execCommand('formatBlock',false,'blockquote');
-  else if(c==='link'){const u=prompt('Link URL (Ctrl/Cmd-click a link to open it):','https://');if(u&&u!=='https://')document.execCommand('createLink',false,u)}
+  else if(c==='link'){const u=prompt('Link URL (Ctrl/Cmd-click a link to open it):','https://');if(u&&u!=='https://'&&extUrl(u))document.execCommand('createLink',false,extUrl(u))}
   else if(c==='check'){let li=selLi();if(!li||li.parentNode.nodeName!=='UL'){document.execCommand('insertUnorderedList');li=selLi()}
     if(li&&li.parentNode.nodeName==='UL')li.parentNode.classList.toggle('check')}
   else document.execCommand(c);
@@ -859,7 +907,7 @@ async function seed(){
   try{db=await idbOpen()}catch{document.body.innerHTML='<p style="padding:40px">This browser blocked local storage (private mode?). Open the page in a normal window.</p>';return}
   projects=await getAll('projects');
   if(!projects.length&&!localStorage.getItem('tracker-seeded')){await seed();localStorage.setItem('tracker-seeded','1')}
-  await purgeExpired();await gcImages();render();route();sync();
+  await purgeExpired();fixOldLinks();await gcImages();render();route();sync();
   if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();
   setInterval(()=>{if(!current&&!document.activeElement.closest('input'))render()},60e3);
 })();
