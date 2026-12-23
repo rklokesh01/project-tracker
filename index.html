@@ -507,56 +507,40 @@ const money=v=>cur()+(v>=1e9?(v/1e9).toFixed(1).replace(/\.0$/,'')+'B':v>=1e6?(v
 let anIsOpen=false;const anOpen=()=>anIsOpen;
 function lastMonths(n){const out=[],d=new Date();d.setDate(1);for(let i=n-1;i>=0;i--){const x=new Date(d.getFullYear(),d.getMonth()-i,1);out.push({k:ym(x),l:x.toLocaleString(undefined,{month:'short'})})}return out}
 function revAt(p,m){const log=p.revLog||{};const ks=Object.keys(log).filter(k=>k<=m).sort();if(ks.length)return+log[ks[ks.length-1]]||0;return!Object.keys(log).length&&m===ym()?+p.mrr||0:0}
-const TR={gaining:{l:'Gaining',c:'#1e8e3e',d:'more active than the 2 weeks before',ic:'<svg class="dot" viewBox="0 0 16 16"><circle cx="8" cy="8" r="7.2" fill="#1e8e3e"/><path d="M8 11.3V4.9M5.4 7.4L8 4.8l2.6 2.6" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>'},
-  steady:{l:'Steady',c:'#6b6b66',d:'same pace as before',ic:'<svg class="dot" viewBox="0 0 16 16"><circle cx="8" cy="8" r="7.2" fill="#6b6b66"/><path d="M4.6 8h6.8M9.2 5.8L11.4 8l-2.2 2.2" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>'},
-  losing:{l:'Losing pace',c:'#d18b00',d:'less active than the 2 weeks before',ic:'<svg class="dot" viewBox="0 0 16 16"><circle cx="8" cy="8" r="7.2" fill="#d18b00"/><path d="M8 4.7v6.4M5.4 8.6L8 11.2l2.6-2.6" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>'},
-  stalled:{l:'Stalled',c:'#c5221f',d:'no activity in 14+ days',ic:'<svg class="dot" viewBox="0 0 16 16"><circle cx="8" cy="8" r="7.2" fill="#c5221f"/><rect x="5.5" y="4.9" width="1.8" height="6.2" rx=".9" fill="#fff"/><rect x="8.7" y="4.9" width="1.8" height="6.2" rx=".9" fill="#fff"/></svg>'}};
-const TRO=['stalled','losing','steady','gaining'];
-const actOf=p=>p.act&&Object.keys(p.act).length?p.act:{[ymd(new Date(p.updated))]:1};
-const daysAgoKey=n=>ymd(new Date(Date.now()-n*DAY));
-function actDays(p,from,to){const a=actOf(p);let c=0;for(let i=from;i<to;i++)if(a[daysAgoKey(i)])c++;return c}
-function trendOf(p){const a=actDays(p,0,14),b=actDays(p,14,28);return a===0?'stalled':a>b?'gaining':a<b?'losing':'steady'}
-const quiet=p=>Math.floor((Date.now()-p.updated)/DAY);
-const inStage=p=>Math.max(0,Math.floor((Date.now()-(p.statusAt||p.created))/DAY));
-function strip(p){const a=actOf(p);let h='';for(let i=27;i>=0;i--){const k=daysAgoKey(i),v=a[k]||0,lv=v===0?0:v<3?1:v<10?2:3;
-  h+=`<i class="l${lv}" data-tip="${new Date(Date.now()-i*DAY).toLocaleDateString(undefined,{month:'short',day:'numeric'})}: ${v?v+' edit'+(v>1?'s':''):'no activity'}"></i>`}return `<span class="strip">${h}</span>`}
+const MOM=[{k:'active',l:'Active',d:'updated in the last 7 days',c:'#1e8e3e',ic:'<svg class="dot" viewBox="0 0 16 16"><circle cx="8" cy="8" r="7.2" fill="#1e8e3e"/><path d="M4.9 8.3l2.1 2.1 4.1-4.3" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>'},
+  {k:'slowing',l:'Slowing down',d:'8–14 days quiet',c:'#d18b00',ic:'<svg class="dot" viewBox="0 0 16 16"><circle cx="8" cy="8" r="7.2" fill="#d18b00"/><rect x="7.1" y="3.9" width="1.8" height="5.2" rx=".9" fill="#fff"/><circle cx="8" cy="11.4" r="1.05" fill="#fff"/></svg>'},
+  {k:'stalled',l:'Stalled',d:'15+ days quiet',c:'#c5221f',ic:'<svg class="dot" viewBox="0 0 16 16"><circle cx="8" cy="8" r="7.2" fill="#c5221f"/><rect x="5.5" y="4.9" width="1.8" height="6.2" rx=".9" fill="#fff"/><rect x="8.7" y="4.9" width="1.8" height="6.2" rx=".9" fill="#fff"/></svg>'}];
+const quiet=p=>Math.floor((Date.now()-p.updated)/DAY),momOf=p=>{const d=quiet(p);return d<=7?'active':d<=14?'slowing':'stalled'};
 function renderAnalytics(){
   const body=$('#anBody');if(!anIsOpen)return;
-  const L=live(),mo=lastMonths(6),today=ymd();
-  const tracked=L.filter(p=>['planned','building','launched'].includes(p.status)),inWorks=L.filter(p=>['planned','building'].includes(p.status));
-  const rows=tracked.map(p=>({p,t:trendOf(p),pr:progress(p),a14:actDays(p,0,14)})).sort((x,y)=>TRO.indexOf(x.t)-TRO.indexOf(y.t)||quiet(y.p)-quiet(x.p));
-  const tc=Object.fromEntries(TRO.map(k=>[k,rows.filter(r=>r.t===k).length]));
-  const overdue=L.filter(p=>p.due&&p.due<today&&!['launched','dropped','paused'].includes(p.status));
-  const activeWeek=inWorks.filter(p=>actDays(p,0,7)>0).length;
+  const L=live(),now=ym(),mo=lastMonths(6);
+  const inWorks=L.filter(p=>['planned','building'].includes(p.status));
+  const mom=MOM.map(m=>({...m,ps:inWorks.filter(p=>momOf(p)===m.k).sort((a,b)=>a.updated-b.updated)}));
+  const losing=mom[1].ps.length+mom[2].ps.length;
   const earners=L.filter(p=>(+p.mrr||0)>0).sort((a,b)=>b.mrr-a.mrr),total=earners.reduce((a,p)=>a+(+p.mrr),0);
   const launched=L.filter(p=>p.status==='launched'),lAt=p=>p.launchedAt||p.updated;
-  const ttl=launched.filter(p=>p.launchedAt).map(p=>Math.max(0,Math.round((p.launchedAt-p.created)/DAY))),avgTtl=ttl.length?Math.round(ttl.reduce((a,b)=>a+b,0)/ttl.length):null;
   const launchesBy=mo.map(m=>({...m,v:launched.filter(p=>ym(new Date(lAt(p)))===m.k).length}));
   const revBy=mo.map(m=>({...m,v:L.reduce((a,p)=>a+revAt(p,m.k),0)}));
   const prev=revBy[revBy.length-2].v,chg=prev?Math.round((total-prev)/prev*100):null;
-  const earningLaunched=launched.filter(p=>(+p.mrr||0)>0).length;
-  const hbars=(rs,fmt,click)=>{const mx=Math.max(1,...rs.map(r=>r.v));return rs.map(r=>`<div class="hrow${r.x?' x':''}"><span class="nm${click?' link':''}"${click?` data-open="${r.id}"`:''}>${r.label}</span><span class="hbarw"><span class="hb" style="display:block;width:${r.v/mx*100}%" data-tip="${esc(r.tip)}"></span></span><span class="v">${fmt(r.v)}</span>${r.x?`<span class="ex">${r.x}</span>`:''}</div>`).join('')};
-  const cols=(rs,fmt)=>{const mx=Math.max(1,...rs.map(r=>r.v));return `<div class="cols">${rs.map(r=>`<div class="col"><span class="cv">${r.v?fmt(r.v):''}</span><span class="cb" style="height:${r.v/mx*100}%" data-tip="${esc(r.l+': '+fmt(r.v))}"></span></div>`).join('')}</div><div class="clabs">${rs.map(r=>`<span>${r.l}</span>`).join('')}</div>`};
-  const avgStage=k=>{const ps=L.filter(p=>p.status===k);return ps.length?Math.round(ps.reduce((a,p)=>a+inStage(p),0)/ps.length):null};
-  const attention=tc.stalled+tc.losing+overdue.length;
+  const hbars=(rows,fmt,click)=>{const mx=Math.max(1,...rows.map(r=>r.v));return rows.map(r=>`<div class="hrow"><span class="nm${click?' link':''}"${click?` data-open="${r.id}"`:''}>${r.label}</span><span class="hbarw"><span class="hb" style="display:block;width:${r.v/mx*100}%" data-tip="${esc(r.tip)}"></span></span><span class="v">${fmt(r.v)}</span></div>`).join('')};
+  const cols=(rows,fmt)=>{const mx=Math.max(1,...rows.map(r=>r.v));return `<div class="cols">${rows.map(r=>`<div class="col"><span class="cv">${r.v?fmt(r.v):''}</span><span class="cb" style="height:${r.v/mx*100}%" data-tip="${esc(r.l+': '+fmt(r.v))}"></span></div>`).join('')}</div><div class="clabs">${rows.map(r=>`<span>${r.l}</span>`).join('')}</div>`};
   body.innerHTML=`<div class="kpis">
-    <div class="kpi"><span class="lab">Monthly revenue</span><b>${money(total)}</b><small>${total?`${money(total*12)} a year at this pace${chg!==null?` · <span style="white-space:nowrap">${chg>=0?'▲':'▼'} ${Math.abs(chg)}% vs last month</span>`:''}`:'Add it on a project’s page'}</small></div>
-    <div class="kpi"><span class="lab">Launched (0 → 1)</span><b>${launched.length}</b><small>${launchesBy[5].v} this month${avgTtl!==null?` · ${avgTtl} days idea → launch on average`:''}</small></div>
-    <div class="kpi"><span class="lab">Worked on this week</span><b>${activeWeek}<span class="of"> / ${inWorks.length}</span></b><small>Planned &amp; Building projects you touched in the last 7 days</small></div>
-    <div class="kpi${attention?' warn':''}"><span class="lab">Needs attention</span><b>${attention}</b><small>${tc.stalled} stalled · ${tc.losing} losing pace · ${overdue.length} overdue</small></div></div>
-  <div class="acard full"><h4>Momentum by project</h4><span class="sub">Planned, Building &amp; Launched projects. Each square is one day of the last 4 weeks; darker means more edits that day. The trend compares the last 2 weeks with the 2 weeks before.</span>
-    ${rows.length?`<div class="trsum">${TRO.map(k=>`<span>${TR[k].ic}<b>${tc[k]}</b> ${TR[k].l}</span>`).join('')}</div>
-    <div class="mtab"><div class="mh"><span>Project</span><span>Stage</span><span>Last 4 weeks</span><span>Trend</span><span>To-dos</span><span>Next due</span></div>
-    ${rows.map(r=>{const p=r.p,od=p.due&&p.due<today;return `<div class="mr" data-open="${p.id}"><span class="n">${esc(p.name||'Untitled')}</span><span>${stChip(p.status)}<small class="age">${inStage(p)}d</small></span>${strip(p)}<span class="tr" data-tip="${TR[r.t].d}">${TR[r.t].ic}${TR[r.t].l}</span><span class="td">${r.pr.total?`${r.pr.done}/${r.pr.total}`:'—'}</span><span class="due${od?' od':''}">${p.due?(od?'Overdue ':'')+new Date(p.due+'T00:00').toLocaleDateString(undefined,{month:'short',day:'numeric'}):'—'}</span></div>`}).join('')}</div>`
-    :'<div class="aempty">No Planned, Building or Launched projects yet.</div>'}</div>
+    <div class="kpi"><span class="lab">Monthly revenue</span><b>${money(total)}</b><small>${earners.length?`${earners.length} earning project${earners.length>1?'s':''}${chg!==null?` · <span style="white-space:nowrap">${chg>=0?'▲':'▼'} ${Math.abs(chg)}% vs last month</span>`:''}`:'Add it on a project’s page'}</small></div>
+    <div class="kpi"><span class="lab">Launched (0 → 1)</span><b>${launched.length}</b><small>${launchesBy[5].v} this month</small></div>
+    <div class="kpi"><span class="lab">In the works</span><b>${inWorks.length}</b><small>Planned + Building</small></div>
+    <div class="kpi"><span class="lab">Losing momentum</span><b>${losing}</b><small>${mom[2].ps.length} stalled 15+ days</small></div></div>
   <div class="agrid">
-    <div class="acard"><h4>Pipeline</h4><span class="sub">Projects at each stage, and how long they've sat there on average</span>
-      ${hbars(STATUS.map(st=>{const v=L.filter(p=>p.status===st.k).length,a=avgStage(st.k);return{label:stChip(st.k),v,tip:st.l+': '+v,x:a!==null?`~${a}d`:''}}),v=>v)}
-      <span class="foot2">${L.length?`${Math.round(launched.length/L.length*100)}% of your projects have launched`:''}</span></div>
+    <div class="acard"><h4>Pipeline</h4><span class="sub">Projects at each stage, from idea to launch</span>
+      ${hbars(STATUS.map(s=>({label:stChip(s.k),v:L.filter(p=>p.status===s.k).length,tip:s.l})),v=>v)}</div>
+    <div class="acard"><h4>Momentum</h4><span class="sub">Planned &amp; Building projects, by time since last update</span>
+      ${inWorks.length?`<div class="mom">${mom.filter(m=>m.ps.length).map(m=>`<i style="flex:${m.ps.length};background:${m.c}" data-tip="${m.l}: ${m.ps.length}"></i>`).join('')}</div>
+      ${mom.map(m=>`<div class="mrow">${m.ic}<span>${m.l} <small style="color:var(--muted)">· ${m.d}</small></span><span class="c">${m.ps.length}</span></div>`).join('')}
+      ${losing?`<div class="mlist">${[...mom[2].ps,...mom[1].ps].slice(0,6).map(p=>`<div class="it" data-open="${p.id}">${MOM.find(m=>m.k===momOf(p)).ic}<span class="n">${esc(p.name||'Untitled')}</span><span class="d">${quiet(p)} days quiet</span></div>`).join('')}</div>`:''}`
+      :'<div class="aempty">No Planned or Building projects yet.</div>'}</div>
     <div class="acard"><h4>Launches per month</h4><span class="sub">Projects moved to Launched, last 6 months</span>${cols(launchesBy,v=>v)}</div>
     <div class="acard"><h4>Monthly revenue trend</h4><span class="sub">Total across projects, last 6 months</span>${revBy.some(r=>r.v)?cols(revBy,money):'<div class="aempty">No revenue yet. Add “Monthly revenue” on a project’s page.</div>'}</div>
-    <div class="acard"><h4>Revenue by project</h4><span class="sub">${launched.length?`${earningLaunched} of ${launched.length} launched product${launched.length>1?'s':''} earning`:'This month'}</span>
-      ${earners.length?hbars(earners.map(p=>({label:esc(p.name||'Untitled'),v:+p.mrr,id:p.id,tip:(p.name||'Untitled')+': '+money(+p.mrr)+'/mo',x:Math.round(p.mrr/total*100)+'%'})),money,true):'<div class="aempty">No revenue yet. Open a project and fill in “Monthly revenue”.</div>'}</div>
+    <div class="acard" style="grid-column:1/-1"><h4>Revenue by project</h4><span class="sub">This month</span>
+      ${earners.length?hbars(earners.map(p=>({label:esc(p.name||'Untitled'),v:+p.mrr,id:p.id,tip:(p.name||'Untitled')+': '+money(+p.mrr)+'/mo'})),money,true):'<div class="aempty">No revenue yet. Open a project and fill in “Monthly revenue”.</div>'}</div>
   </div>`;
 }
 function setAn(open){anIsOpen=open;try{localStorage.setItem('tracker-an',open?'1':'0')}catch{}
