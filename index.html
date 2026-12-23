@@ -126,9 +126,52 @@ input.date.overdue{color:#b3261e;font-weight:500}
 .prog .b i{display:block;height:100%;background:#2fa35a;border-radius:9px}
 .muted{color:var(--muted);font-size:12.5px;white-space:nowrap}
 .empty-row td{padding:40px;text-align:center;color:var(--muted);cursor:default}
+.mrrw{display:flex;align-items:center;gap:4px}.mrrw .cur{color:var(--muted)}.mrrw input{max-width:160px}
 .trashlink{display:block;border:0;background:none;color:var(--muted);font-size:12.5px;cursor:pointer;padding:6px 10px;margin-top:22px}
 .trashlink:hover{color:var(--ink)}
 .trashlink[hidden]{display:none}
+.an{margin-top:34px;border-top:1px solid var(--line);padding-top:14px}
+.anhead{display:flex;align-items:center;gap:10px}
+.anhead>button{border:0;background:none;font:inherit;font-size:15px;font-weight:600;color:var(--ink);cursor:pointer;padding:6px 8px 6px 4px;border-radius:8px}
+.anhead>button:hover{background:var(--hover)}
+.anhead .chev{display:inline-block;width:14px;color:var(--muted);transition:transform .15s}
+.anhead>button[aria-expanded=true] .chev{transform:rotate(90deg)}
+.cursel{border:1px solid var(--line);border-radius:8px;padding:4px 8px;background:#fff;font:inherit;font-size:13px;cursor:pointer}
+.cursel[hidden]{display:none}
+.anbody{margin-top:12px}.anbody[hidden]{display:none}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:12px}
+.kpi,.acard{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.kpi b{display:block;font-size:26px;font-weight:650;letter-spacing:-.02em;line-height:1.15;margin-top:4px}
+.kpi small,.acard .sub{color:var(--muted);font-size:12.5px}
+.kpi .lab{font-size:12.5px;color:var(--muted);font-weight:500}
+.agrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.acard h4{margin:0 0 2px;font-size:14px;font-weight:600}
+.acard .sub{display:block;margin-bottom:12px}
+.hrow{display:grid;grid-template-columns:minmax(0,150px) minmax(0,1fr) auto;align-items:center;gap:10px;padding:4px 0;font-size:13px}
+.hrow .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hrow .nm.link{cursor:pointer}.hrow .nm.link:hover{text-decoration:underline}
+.hbarw{height:12px}
+.hb{height:12px;border-radius:0 4px 4px 0;background:var(--accent);min-width:2px}
+.hrow .v{font-variant-numeric:tabular-nums;color:var(--ink);font-weight:500;min-width:28px;text-align:right}
+.cols{display:flex;align-items:flex-end;gap:10px;height:150px;padding-top:18px;border-bottom:1px solid var(--line)}
+.col{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;position:relative}
+.col .cb{width:min(100%,38px);border-radius:4px 4px 0 0;background:var(--accent);min-height:2px}
+.col .cv{font-size:12px;font-weight:500;margin-bottom:4px;font-variant-numeric:tabular-nums}
+.clabs{display:flex;gap:10px;margin-top:6px}.clabs span{flex:1;min-width:0;text-align:center;font-size:12px;color:var(--muted)}
+.mom{display:flex;height:14px;gap:2px;margin:4px 0 12px}
+.mom i{display:block;height:100%;border-radius:3px}
+.mrow{display:flex;align-items:center;gap:8px;font-size:13px;padding:3px 0}
+.an .dot{width:16px;height:16px;flex:none}
+.mrow .c{margin-left:auto;font-variant-numeric:tabular-nums;font-weight:500}
+.mlist{margin-top:10px;border-top:1px solid var(--line);padding-top:8px}
+.mlist .it{display:flex;gap:8px;align-items:center;font-size:13px;padding:4px 0;cursor:pointer}
+.mlist .it:hover .n{text-decoration:underline}
+.mlist .it .n{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mlist .it .d{margin-left:auto;color:var(--muted);white-space:nowrap;font-size:12px}
+.aempty{color:var(--muted);font-size:13px;padding:14px 0}
+.antip{position:fixed;z-index:96;pointer-events:none;background:#1d1d1b;color:#fff;font-size:12px;padding:5px 9px;border-radius:7px;white-space:nowrap}
+.antip[hidden]{display:none}
+@media (max-width:820px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.agrid{grid-template-columns:minmax(0,1fr)}}
 .tlist{max-height:55vh;overflow:auto;margin:6px -6px 4px;border-top:1px solid var(--line)}
 .trow{display:flex;align-items:center;gap:10px;padding:9px 6px;border-bottom:1px solid var(--line)}
 .trow .tn{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}
@@ -229,6 +272,10 @@ tr:has(.rowdel.armed) .openhint{opacity:0}
   </div>
   <div class="hbar" id="hbar" hidden><div class="hthumb" id="hthumb"></div></div>
   <button class="trashlink" id="trashLink" hidden></button>
+  <section class="an" id="an">
+    <div class="anhead"><button id="anToggle" aria-expanded="false"><span class="chev">▸</span> 📊 Analytics &amp; performance</button><span class="spacer"></span><select id="anCur" class="cursel" title="Currency" hidden><option>₹</option><option>$</option><option>€</option><option>£</option></select></div>
+    <div class="anbody" id="anBody" hidden></div>
+  </section>
   <div class="foot" id="foot">Saved in this browser. Turn on GitHub sync (•••) to use it on all your devices, or Export a backup.</div>
 </div>
 
@@ -376,7 +423,7 @@ function rowHTML(p){
   <td>${pr.total?`<div class="prog"><div class="b"><i style="width:${Math.round(pr.done/pr.total*100)}%"></i></div>${pr.done}/${pr.total}</div>`:'<span class="ph">—</span>'}</td>
   <td class="muted">${ago(p.updated)}</td></tr>`;
 }
-function render(){
+function render(){queueMicrotask(()=>{try{renderAnalytics()}catch(e){console.error(e)}});
   $('#thead').innerHTML=COLS.map(c=>`<th data-sort="${c.k}">${c.l}${sortKey===c.k?`<span class="arr">${sortDir>0?'▲':'▼'}</span>`:''}<span class="colgrip" data-k="${c.k}" title="Drag to resize · double-click to reset"></span></th>`).join('');
   applyColW();
   const list=filtered();
@@ -427,6 +474,57 @@ const byId=id=>projects.find(p=>p.id===id);
     const max=wrap.scrollWidth-wrap.clientWidth;glide(Math.max(0,Math.min(max,((e.clientX-r.left-3-th.offsetWidth/2)/(bar.clientWidth-6-th.offsetWidth))*max)))});
   requestAnimationFrame(sync);
 }
+
+/* ---------- analytics & performance ---------- */
+const ym=(d=new Date())=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;
+const cur=()=>{try{return localStorage.getItem('tracker-cur')||'₹'}catch{return'₹'}};
+const money=v=>cur()+(v>=1e7?(v/1e7).toFixed(1).replace(/\.0$/,'')+'Cr':v>=1e5&&cur()==='₹'?(v/1e5).toFixed(1).replace(/\.0$/,'')+'L':v>=1e6?(v/1e6).toFixed(1).replace(/\.0$/,'')+'M':v>=1e4?(v/1e3).toFixed(1).replace(/\.0$/,'')+'k':Math.round(v).toLocaleString());
+const anOpen=()=>{try{return localStorage.getItem('tracker-an')==='1'}catch{return false}};
+function lastMonths(n){const out=[],d=new Date();d.setDate(1);for(let i=n-1;i>=0;i--){const x=new Date(d.getFullYear(),d.getMonth()-i,1);out.push({k:ym(x),l:x.toLocaleString(undefined,{month:'short'})})}return out}
+function revAt(p,m){const log=p.revLog||{};const ks=Object.keys(log).filter(k=>k<=m).sort();if(ks.length)return+log[ks[ks.length-1]]||0;return!Object.keys(log).length&&m===ym()?+p.mrr||0:0}
+const MOM=[{k:'active',l:'Active',d:'updated in the last 7 days',c:'#1e8e3e',ic:'<svg class="dot" viewBox="0 0 16 16"><circle cx="8" cy="8" r="7.2" fill="#1e8e3e"/><path d="M4.9 8.3l2.1 2.1 4.1-4.3" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>'},
+  {k:'slowing',l:'Slowing down',d:'8–14 days quiet',c:'#d18b00',ic:'<svg class="dot" viewBox="0 0 16 16"><circle cx="8" cy="8" r="7.2" fill="#d18b00"/><rect x="7.1" y="3.9" width="1.8" height="5.2" rx=".9" fill="#fff"/><circle cx="8" cy="11.4" r="1.05" fill="#fff"/></svg>'},
+  {k:'stalled',l:'Stalled',d:'15+ days quiet',c:'#c5221f',ic:'<svg class="dot" viewBox="0 0 16 16"><circle cx="8" cy="8" r="7.2" fill="#c5221f"/><rect x="5.5" y="4.9" width="1.8" height="6.2" rx=".9" fill="#fff"/><rect x="8.7" y="4.9" width="1.8" height="6.2" rx=".9" fill="#fff"/></svg>'}];
+const quiet=p=>Math.floor((Date.now()-p.updated)/DAY),momOf=p=>{const d=quiet(p);return d<=7?'active':d<=14?'slowing':'stalled'};
+function renderAnalytics(){
+  const body=$('#anBody'),open=anOpen();$('#anToggle').setAttribute('aria-expanded',open);body.hidden=!open;$('#anCur').hidden=!open;$('#anCur').value=cur();if(!open)return;
+  const L=live(),now=ym(),mo=lastMonths(6);
+  const inWorks=L.filter(p=>['planned','building'].includes(p.status));
+  const mom=MOM.map(m=>({...m,ps:inWorks.filter(p=>momOf(p)===m.k).sort((a,b)=>a.updated-b.updated)}));
+  const losing=mom[1].ps.length+mom[2].ps.length;
+  const earners=L.filter(p=>(+p.mrr||0)>0).sort((a,b)=>b.mrr-a.mrr),total=earners.reduce((a,p)=>a+(+p.mrr),0);
+  const launched=L.filter(p=>p.status==='launched'),lAt=p=>p.launchedAt||p.updated;
+  const launchesBy=mo.map(m=>({...m,v:launched.filter(p=>ym(new Date(lAt(p)))===m.k).length}));
+  const revBy=mo.map(m=>({...m,v:L.reduce((a,p)=>a+revAt(p,m.k),0)}));
+  const prev=revBy[revBy.length-2].v,chg=prev?Math.round((total-prev)/prev*100):null;
+  const hbars=(rows,fmt,click)=>{const mx=Math.max(1,...rows.map(r=>r.v));return rows.map(r=>`<div class="hrow"><span class="nm${click?' link':''}"${click?` data-open="${r.id}"`:''}>${r.label}</span><span class="hbarw"><span class="hb" style="display:block;width:${r.v/mx*100}%" data-tip="${esc(r.tip)}"></span></span><span class="v">${fmt(r.v)}</span></div>`).join('')};
+  const cols=(rows,fmt)=>{const mx=Math.max(1,...rows.map(r=>r.v));return `<div class="cols">${rows.map(r=>`<div class="col"><span class="cv">${r.v?fmt(r.v):''}</span><span class="cb" style="height:${r.v/mx*100}%" data-tip="${esc(r.l+': '+fmt(r.v))}"></span></div>`).join('')}</div><div class="clabs">${rows.map(r=>`<span>${r.l}</span>`).join('')}</div>`};
+  body.innerHTML=`<div class="kpis">
+    <div class="kpi"><span class="lab">Monthly revenue</span><b>${money(total)}</b><small>${earners.length?`${earners.length} earning project${earners.length>1?'s':''}${chg!==null?` · ${chg>=0?'▲':'▼'} ${Math.abs(chg)}% vs last month`:''}`:'Add it on a project’s page'}</small></div>
+    <div class="kpi"><span class="lab">Launched (0 → 1)</span><b>${launched.length}</b><small>${launchesBy[5].v} this month</small></div>
+    <div class="kpi"><span class="lab">In the works</span><b>${inWorks.length}</b><small>Planned + Building</small></div>
+    <div class="kpi"><span class="lab">Losing momentum</span><b>${losing}</b><small>${mom[2].ps.length} stalled 15+ days</small></div></div>
+  <div class="agrid">
+    <div class="acard"><h4>Pipeline</h4><span class="sub">Projects at each stage, from idea to launch</span>
+      ${hbars(STATUS.map(s=>({label:stChip(s.k),v:L.filter(p=>p.status===s.k).length,tip:s.l})),v=>v)}</div>
+    <div class="acard"><h4>Momentum</h4><span class="sub">Planned &amp; Building projects, by time since last update</span>
+      ${inWorks.length?`<div class="mom">${mom.filter(m=>m.ps.length).map(m=>`<i style="flex:${m.ps.length};background:${m.c}" data-tip="${m.l}: ${m.ps.length}"></i>`).join('')}</div>
+      ${mom.map(m=>`<div class="mrow">${m.ic}<span>${m.l} <small style="color:var(--muted)">· ${m.d}</small></span><span class="c">${m.ps.length}</span></div>`).join('')}
+      ${losing?`<div class="mlist">${[...mom[2].ps,...mom[1].ps].slice(0,6).map(p=>`<div class="it" data-open="${p.id}">${MOM.find(m=>m.k===momOf(p)).ic}<span class="n">${esc(p.name||'Untitled')}</span><span class="d">${quiet(p)} days quiet</span></div>`).join('')}</div>`:''}`
+      :'<div class="aempty">No Planned or Building projects yet.</div>'}</div>
+    <div class="acard"><h4>Launches per month</h4><span class="sub">Projects moved to Launched, last 6 months</span>${cols(launchesBy,v=>v)}</div>
+    <div class="acard"><h4>Monthly revenue trend</h4><span class="sub">Total across projects, last 6 months</span>${revBy.some(r=>r.v)?cols(revBy,money):'<div class="aempty">No revenue yet. Add “Monthly revenue” on a project’s page.</div>'}</div>
+    <div class="acard" style="grid-column:1/-1"><h4>Revenue by project</h4><span class="sub">This month</span>
+      ${earners.length?hbars(earners.map(p=>({label:esc(p.name||'Untitled'),v:+p.mrr,id:p.id,tip:(p.name||'Untitled')+': '+money(+p.mrr)+'/mo'})),money,true):'<div class="aempty">No revenue yet. Open a project and fill in “Monthly revenue”.</div>'}</div>
+  </div>`;
+}
+$('#anToggle').onclick=()=>{try{localStorage.setItem('tracker-an',anOpen()?'0':'1')}catch{}renderAnalytics()};
+$('#anCur').onchange=e=>{try{localStorage.setItem('tracker-cur',e.target.value)}catch{}renderAnalytics()};
+$('#anBody').addEventListener('click',e=>{const o=e.target.closest('[data-open]');if(o)openProject(o.dataset.open)});
+{const tip=document.createElement('div');tip.className='antip';tip.hidden=true;document.body.append(tip);
+  $('#anBody').addEventListener('mousemove',e=>{const t=e.target.closest('[data-tip]');if(!t){tip.hidden=true;return}tip.textContent=t.dataset.tip;tip.hidden=false;
+    tip.style.left=Math.min(innerWidth-tip.offsetWidth-8,e.clientX+12)+'px';tip.style.top=(e.clientY-34)+'px'});
+  $('#anBody').addEventListener('mouseleave',()=>tip.hidden=true)}
 
 /* ---------- resizable columns (widths saved in this browser) ---------- */
 let colW=(()=>{try{return JSON.parse(localStorage.getItem('tracker-colw')||'null')}catch{return null}})(),noSortUntil=0;
@@ -532,7 +630,7 @@ function tagEditor(anchor,p,after){
   draw();m._place();inp.focus();
 }
 function handleAct(act,p,el,after){
-  if(act==='status')pick(el,STATUS,p.status,stChip,k=>{p.status=k;saveSoon(p);after()});
+  if(act==='status')pick(el,STATUS,p.status,stChip,k=>{if(k==='launched'&&p.status!=='launched')p.launchedAt=Date.now();p.status=k;saveSoon(p);after()});
   else if(act==='prio')pick(el,PRIO,p.priority,prChip,k=>{p.priority=k;saveSoon(p);after()});
   else if(act==='tags')tagEditor(el,p,after);
   else if(act==='rev')revEditor(el,p,after);
@@ -583,12 +681,15 @@ function renderProps(){
   <label>Tags</label><div data-act="tags" style="cursor:pointer">${p.tags.length?p.tags.map(tagChip).join(''):'<span class="ph">+ Add tag</span>'}</div>
   <label>Revenue</label><div data-act="rev" style="cursor:pointer">${revs(p).length?revs(p).map(revChip).join(''):'<span class="ph">+ How it earns</span>'}</div>
   <label>Revenue plan</label><div><input class="cell" data-f="revNote" value="${esc(p.revNote||'')}" placeholder="e.g. Rank on Google for “pdf to jpg”, monetise with AdSense"></div>
+  <label>Monthly revenue</label><div class="mrrw"><span class="cur">${cur()}</span><input class="cell" data-f="mrr" type="number" min="0" step="any" inputmode="decimal" value="${p.mrr||''}" placeholder="0"></div>
   <label>Next action</label><div><input class="cell" data-f="next" value="${esc(p.next)}" placeholder="What's the very next step?"></div>
   <label>Due</label><div><input type="date" class="cell date" data-f="due" value="${esc(p.due)}"></div>
   <label>Link</label><div><input class="cell" data-f="link" value="${esc(p.link)}" placeholder="Repo, site, Figma…">${extUrl(p.link)?`<a class="ext" href="${esc(extUrl(p.link))}" target="_blank" rel="noopener">Open ↗</a>`:''}</div>`;
 }
 $('#props').addEventListener('click',e=>{const a=e.target.closest('[data-act]');if(a)handleAct(a.dataset.act,current,a,renderProps)});
-$('#props').addEventListener('input',e=>{const f=e.target.dataset.f;if(f){current[f]=e.target.value;saveSoon(current)}});
+$('#props').addEventListener('input',e=>{const f=e.target.dataset.f;if(!f)return;
+  if(f==='mrr'){const v=Math.max(0,parseFloat(e.target.value)||0);current.mrr=v;current.revLog={...(current.revLog||{}),[ym()]:v};saveSoon(current);return}
+  current[f]=e.target.value;saveSoon(current)});
 $('#props').addEventListener('change',e=>{if(e.target.dataset.f!=='link')return;
   const v=e.target.value.trim(),u=extUrl(v);if(v&&u&&u!==v){current.link=u;saveSoon(current)}renderProps()});
 // Fix links saved earlier without https:// (once, on load).
