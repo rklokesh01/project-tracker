@@ -133,10 +133,18 @@ input.date.overdue{color:#b3261e;font-weight:500}
 .toprow{display:flex;align-items:flex-start;gap:12px}.toprow h1{flex:1;min-width:0}
 .anbtn{flex:none;margin-top:10px;border:1px solid var(--line);background:#fff;border-radius:9px;padding:7px 13px;font:inherit;font-size:13.5px;font-weight:500;cursor:pointer;color:var(--ink)}
 .anbtn:hover{background:var(--hover)}
-.anpage{width:min(980px,100%)}
-#anRoot.open .page{transform:none;opacity:1}#anRoot.open .scrim{opacity:1}
-.anin{padding:6px 32px 40px}.anin h2{font-size:28px;font-weight:650;letter-spacing:-.02em;margin:6px 0 16px}
-@media (max-width:600px){.anin{padding:6px 16px 32px}}
+.toprow{position:relative}
+.anbtn{display:inline-flex;align-items:center;gap:7px}
+.anbtn .chv{color:var(--muted);transition:transform .2s cubic-bezier(.16,1,.3,1)}
+.anbtn[aria-expanded=true]{background:var(--hover);border-color:#d6d6d1}
+.anbtn[aria-expanded=true] .chv{transform:rotate(180deg)}
+.anpop{position:absolute;right:0;top:calc(100% + 8px);z-index:30;width:min(920px,calc(100vw - 32px));max-height:min(78vh,920px);overflow:auto;overscroll-behavior:contain;
+  background:#fafaf8;border:1px solid var(--line);border-radius:14px;box-shadow:0 20px 50px rgba(20,20,40,.14),0 3px 10px rgba(20,20,40,.06);padding:16px;
+  opacity:0;transform:translateY(-6px) scale(.985);transform-origin:top right;transition:opacity .14s ease-in,transform .14s ease-in}
+.anpop.on{opacity:1;transform:none;transition:opacity .2s ease-out,transform .26s cubic-bezier(.16,1,.3,1)}
+.anpop[hidden]{display:none}
+.anpophead{display:flex;align-items:baseline;gap:10px;margin:0 2px 12px}.anpophead b{font-size:15px}.anpophead span{margin-left:auto;color:var(--muted);font-size:12.5px}
+.anpop .anbody{margin-top:0}
 .anhead{display:flex;align-items:center;gap:10px}
 .anhead>button{border:0;background:none;font:inherit;font-size:15px;font-weight:600;color:var(--ink);cursor:pointer;padding:6px 8px 6px 4px;border-radius:8px}
 .anhead>button:hover{background:var(--hover)}
@@ -175,6 +183,24 @@ input.date.overdue{color:#b3261e;font-weight:500}
 .mlist .it .n{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .mlist .it .d{margin-left:auto;color:var(--muted);white-space:nowrap;font-size:12px}
 .aempty{color:var(--muted);font-size:13px;padding:14px 0}
+.kpi .of{font-size:15px;color:var(--muted);font-weight:500}
+.kpi.warn b{color:#b3261e}
+.acard.full{margin-bottom:12px}
+.hrow.x{grid-template-columns:minmax(0,150px) minmax(0,1fr) auto 44px}.hrow .ex{color:var(--muted);font-size:12px;text-align:right}
+.foot2{display:block;margin-top:10px;color:var(--muted);font-size:12.5px}
+.trsum{display:flex;flex-wrap:wrap;gap:6px 18px;margin:2px 0 12px;font-size:13px}.trsum span{display:inline-flex;align-items:center;gap:6px}
+.mtab{font-size:13px;overflow-x:auto}
+.mh,.mr{display:grid;grid-template-columns:minmax(120px,1.4fr) 150px 230px 120px 56px 140px;align-items:center;gap:12px;padding:7px 4px;min-width:880px}
+.mh{color:var(--muted);font-size:12px;border-bottom:1px solid var(--line)}
+.mr{border-bottom:1px solid #f1f1ee;cursor:pointer;border-radius:6px}.mr:hover{background:var(--hover)}
+.mr .n{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mr .age{color:var(--muted);margin-left:6px;font-size:12px}
+.mr .tr{display:inline-flex;align-items:center;gap:6px}
+.mr .td{font-variant-numeric:tabular-nums}
+.mr .due{color:var(--muted)}.mr .due.od{color:#b3261e;font-weight:500}
+.strip{display:grid;grid-template-columns:repeat(28,1fr);gap:2px}
+.strip i{display:block;height:16px;border-radius:2px;background:#ececea}
+.strip i.l1{background:#c6d6f8}.strip i.l2{background:#7fa2ee}.strip i.l3{background:#2f62d9}
 .antip{position:fixed;z-index:96;pointer-events:none;background:#1d1d1b;color:#fff;font-size:12px;padding:5px 9px;border-radius:7px;white-space:nowrap}
 .antip[hidden]{display:none}
 @media (max-width:820px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.agrid{grid-template-columns:minmax(0,1fr)}}
@@ -261,7 +287,11 @@ tr:has(.rowdel.armed) .openhint{opacity:0}
 </head>
 <body>
 <div class="wrap">
-  <div class="toprow"><h1 id="title" contenteditable="true" spellcheck="false">Projects</h1><button class="anbtn" id="anBtn" title="Analytics &amp; performance">📊 Analytics</button></div>
+  <div class="toprow"><h1 id="title" contenteditable="true" spellcheck="false">Projects</h1><button class="anbtn" id="anBtn" aria-expanded="false" aria-controls="anPop">📊 Analytics <svg class="chv" width="10" height="6" viewBox="0 0 10 6" aria-hidden="true"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <div class="anpop an" id="anPop" role="dialog" aria-label="Analytics and performance" hidden>
+      <div class="anpophead"><b>Analytics &amp; performance</b><span>All amounts in USD</span></div>
+      <div class="anbody" id="anBody"></div>
+    </div></div>
   <div class="subrow"><span id="sub"></span><button class="sync" id="syncState"></button></div>
   <div class="bar">
     <input class="search" id="search" placeholder="Search projects, notes, tags…">
@@ -284,12 +314,6 @@ tr:has(.rowdel.armed) .openhint{opacity:0}
   <div class="foot" id="foot">Saved in this browser. Turn on GitHub sync (•••) to use it on all your devices, or Export a backup.</div>
 </div>
 
-<div id="anRoot" class="an" hidden><div class="scrim" id="anScrim"></div>
-  <div class="page anpage" role="dialog" aria-label="Analytics and performance">
-    <div class="ptop"><button class="x" id="anClose" title="Close (Esc)">✕</button><span>Analytics &amp; performance</span><span class="spacer"></span><span class="muted" style="font-size:12.5px">All amounts in USD</span></div>
-    <div class="anin"><h2>Analytics &amp; performance</h2><div class="anbody" id="anBody"></div></div>
-  </div>
-</div>
 <div id="pageRoot" hidden>
   <div class="scrim" id="scrim"></div>
   <div class="page" id="page">
@@ -389,7 +413,10 @@ let sortKey=sortPref?.k||(getOrder().ids.length?'manual':'status'),sortDir=sortP
 const saveSort=()=>localStorage.setItem('tracker-sort',JSON.stringify({k:sortKey,d:sortDir}));
 const urls={};
 
-function saveSoon(p){p.updated=Date.now();pending.add(p);$('#saved').textContent='Saving…';clearTimeout(saveTimer);saveTimer=setTimeout(flush,350);scheduleSync()}
+const ymd=(d=new Date())=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+// Each project keeps a small per-day activity log (edits per day, last ~120 days) for momentum analytics.
+function logAct(p){const k=ymd();p.act=p.act||{};p.act[k]=(p.act[k]||0)+1;const ks=Object.keys(p.act);if(ks.length>130){ks.sort().slice(0,ks.length-120).forEach(x=>delete p.act[x])}}
+function saveSoon(p,{quiet=false}={}){p.updated=Date.now();if(!quiet)logAct(p);pending.add(p);$('#saved').textContent='Saving…';clearTimeout(saveTimer);saveTimer=setTimeout(flush,350);scheduleSync()}
 async function flush(){clearTimeout(saveTimer);const ps=[...pending];pending.clear();for(const p of ps)await put('projects',p);$('#saved').textContent='Saved'}
 window.addEventListener('beforeunload',flush);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)flush()});
@@ -493,45 +520,64 @@ const money=v=>cur()+(v>=1e9?(v/1e9).toFixed(1).replace(/\.0$/,'')+'B':v>=1e6?(v
 let anIsOpen=false;const anOpen=()=>anIsOpen;
 function lastMonths(n){const out=[],d=new Date();d.setDate(1);for(let i=n-1;i>=0;i--){const x=new Date(d.getFullYear(),d.getMonth()-i,1);out.push({k:ym(x),l:x.toLocaleString(undefined,{month:'short'})})}return out}
 function revAt(p,m){const log=p.revLog||{};const ks=Object.keys(log).filter(k=>k<=m).sort();if(ks.length)return+log[ks[ks.length-1]]||0;return!Object.keys(log).length&&m===ym()?+p.mrr||0:0}
-const MOM=[{k:'active',l:'Active',d:'updated in the last 7 days',c:'#1e8e3e',ic:'<svg class="dot" viewBox="0 0 16 16"><circle cx="8" cy="8" r="7.2" fill="#1e8e3e"/><path d="M4.9 8.3l2.1 2.1 4.1-4.3" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>'},
-  {k:'slowing',l:'Slowing down',d:'8–14 days quiet',c:'#d18b00',ic:'<svg class="dot" viewBox="0 0 16 16"><circle cx="8" cy="8" r="7.2" fill="#d18b00"/><rect x="7.1" y="3.9" width="1.8" height="5.2" rx=".9" fill="#fff"/><circle cx="8" cy="11.4" r="1.05" fill="#fff"/></svg>'},
-  {k:'stalled',l:'Stalled',d:'15+ days quiet',c:'#c5221f',ic:'<svg class="dot" viewBox="0 0 16 16"><circle cx="8" cy="8" r="7.2" fill="#c5221f"/><rect x="5.5" y="4.9" width="1.8" height="6.2" rx=".9" fill="#fff"/><rect x="8.7" y="4.9" width="1.8" height="6.2" rx=".9" fill="#fff"/></svg>'}];
-const quiet=p=>Math.floor((Date.now()-p.updated)/DAY),momOf=p=>{const d=quiet(p);return d<=7?'active':d<=14?'slowing':'stalled'};
+const TR={gaining:{l:'Gaining',c:'#1e8e3e',d:'more active than the 2 weeks before',ic:'<svg class="dot" viewBox="0 0 16 16"><circle cx="8" cy="8" r="7.2" fill="#1e8e3e"/><path d="M8 11.3V4.9M5.4 7.4L8 4.8l2.6 2.6" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>'},
+  steady:{l:'Steady',c:'#6b6b66',d:'same pace as before',ic:'<svg class="dot" viewBox="0 0 16 16"><circle cx="8" cy="8" r="7.2" fill="#6b6b66"/><path d="M4.6 8h6.8M9.2 5.8L11.4 8l-2.2 2.2" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>'},
+  losing:{l:'Losing pace',c:'#d18b00',d:'less active than the 2 weeks before',ic:'<svg class="dot" viewBox="0 0 16 16"><circle cx="8" cy="8" r="7.2" fill="#d18b00"/><path d="M8 4.7v6.4M5.4 8.6L8 11.2l2.6-2.6" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>'},
+  stalled:{l:'Stalled',c:'#c5221f',d:'no activity in 14+ days',ic:'<svg class="dot" viewBox="0 0 16 16"><circle cx="8" cy="8" r="7.2" fill="#c5221f"/><rect x="5.5" y="4.9" width="1.8" height="6.2" rx=".9" fill="#fff"/><rect x="8.7" y="4.9" width="1.8" height="6.2" rx=".9" fill="#fff"/></svg>'}};
+const TRO=['stalled','losing','steady','gaining'];
+const actOf=p=>p.act&&Object.keys(p.act).length?p.act:{[ymd(new Date(p.updated))]:1};
+const daysAgoKey=n=>ymd(new Date(Date.now()-n*DAY));
+function actDays(p,from,to){const a=actOf(p);let c=0;for(let i=from;i<to;i++)if(a[daysAgoKey(i)])c++;return c}
+function trendOf(p){const a=actDays(p,0,14),b=actDays(p,14,28);return a===0?'stalled':a>b?'gaining':a<b?'losing':'steady'}
+const quiet=p=>Math.floor((Date.now()-p.updated)/DAY);
+const inStage=p=>Math.max(0,Math.floor((Date.now()-(p.statusAt||p.created))/DAY));
+function strip(p){const a=actOf(p);let h='';for(let i=27;i>=0;i--){const k=daysAgoKey(i),v=a[k]||0,lv=v===0?0:v<3?1:v<10?2:3;
+  h+=`<i class="l${lv}" data-tip="${new Date(Date.now()-i*DAY).toLocaleDateString(undefined,{month:'short',day:'numeric'})}: ${v?v+' edit'+(v>1?'s':''):'no activity'}"></i>`}return `<span class="strip">${h}</span>`}
 function renderAnalytics(){
   const body=$('#anBody');if(!anIsOpen)return;
-  const L=live(),now=ym(),mo=lastMonths(6);
-  const inWorks=L.filter(p=>['planned','building'].includes(p.status));
-  const mom=MOM.map(m=>({...m,ps:inWorks.filter(p=>momOf(p)===m.k).sort((a,b)=>a.updated-b.updated)}));
-  const losing=mom[1].ps.length+mom[2].ps.length;
+  const L=live(),mo=lastMonths(6),today=ymd();
+  const tracked=L.filter(p=>['planned','building','launched'].includes(p.status)),inWorks=L.filter(p=>['planned','building'].includes(p.status));
+  const rows=tracked.map(p=>({p,t:trendOf(p),pr:progress(p),a14:actDays(p,0,14)})).sort((x,y)=>TRO.indexOf(x.t)-TRO.indexOf(y.t)||quiet(y.p)-quiet(x.p));
+  const tc=Object.fromEntries(TRO.map(k=>[k,rows.filter(r=>r.t===k).length]));
+  const overdue=L.filter(p=>p.due&&p.due<today&&!['launched','dropped','paused'].includes(p.status));
+  const activeWeek=inWorks.filter(p=>actDays(p,0,7)>0).length;
   const earners=L.filter(p=>(+p.mrr||0)>0).sort((a,b)=>b.mrr-a.mrr),total=earners.reduce((a,p)=>a+(+p.mrr),0);
   const launched=L.filter(p=>p.status==='launched'),lAt=p=>p.launchedAt||p.updated;
+  const ttl=launched.filter(p=>p.launchedAt).map(p=>Math.max(0,Math.round((p.launchedAt-p.created)/DAY))),avgTtl=ttl.length?Math.round(ttl.reduce((a,b)=>a+b,0)/ttl.length):null;
   const launchesBy=mo.map(m=>({...m,v:launched.filter(p=>ym(new Date(lAt(p)))===m.k).length}));
   const revBy=mo.map(m=>({...m,v:L.reduce((a,p)=>a+revAt(p,m.k),0)}));
   const prev=revBy[revBy.length-2].v,chg=prev?Math.round((total-prev)/prev*100):null;
-  const hbars=(rows,fmt,click)=>{const mx=Math.max(1,...rows.map(r=>r.v));return rows.map(r=>`<div class="hrow"><span class="nm${click?' link':''}"${click?` data-open="${r.id}"`:''}>${r.label}</span><span class="hbarw"><span class="hb" style="display:block;width:${r.v/mx*100}%" data-tip="${esc(r.tip)}"></span></span><span class="v">${fmt(r.v)}</span></div>`).join('')};
-  const cols=(rows,fmt)=>{const mx=Math.max(1,...rows.map(r=>r.v));return `<div class="cols">${rows.map(r=>`<div class="col"><span class="cv">${r.v?fmt(r.v):''}</span><span class="cb" style="height:${r.v/mx*100}%" data-tip="${esc(r.l+': '+fmt(r.v))}"></span></div>`).join('')}</div><div class="clabs">${rows.map(r=>`<span>${r.l}</span>`).join('')}</div>`};
+  const earningLaunched=launched.filter(p=>(+p.mrr||0)>0).length;
+  const hbars=(rs,fmt,click)=>{const mx=Math.max(1,...rs.map(r=>r.v));return rs.map(r=>`<div class="hrow${r.x?' x':''}"><span class="nm${click?' link':''}"${click?` data-open="${r.id}"`:''}>${r.label}</span><span class="hbarw"><span class="hb" style="display:block;width:${r.v/mx*100}%" data-tip="${esc(r.tip)}"></span></span><span class="v">${fmt(r.v)}</span>${r.x?`<span class="ex">${r.x}</span>`:''}</div>`).join('')};
+  const cols=(rs,fmt)=>{const mx=Math.max(1,...rs.map(r=>r.v));return `<div class="cols">${rs.map(r=>`<div class="col"><span class="cv">${r.v?fmt(r.v):''}</span><span class="cb" style="height:${r.v/mx*100}%" data-tip="${esc(r.l+': '+fmt(r.v))}"></span></div>`).join('')}</div><div class="clabs">${rs.map(r=>`<span>${r.l}</span>`).join('')}</div>`};
+  const avgStage=k=>{const ps=L.filter(p=>p.status===k);return ps.length?Math.round(ps.reduce((a,p)=>a+inStage(p),0)/ps.length):null};
+  const attention=tc.stalled+tc.losing+overdue.length;
   body.innerHTML=`<div class="kpis">
-    <div class="kpi"><span class="lab">Monthly revenue</span><b>${money(total)}</b><small>${earners.length?`${earners.length} earning project${earners.length>1?'s':''}${chg!==null?` · <span style="white-space:nowrap">${chg>=0?'▲':'▼'} ${Math.abs(chg)}% vs last month</span>`:''}`:'Add it on a project’s page'}</small></div>
-    <div class="kpi"><span class="lab">Launched (0 → 1)</span><b>${launched.length}</b><small>${launchesBy[5].v} this month</small></div>
-    <div class="kpi"><span class="lab">In the works</span><b>${inWorks.length}</b><small>Planned + Building</small></div>
-    <div class="kpi"><span class="lab">Losing momentum</span><b>${losing}</b><small>${mom[2].ps.length} stalled 15+ days</small></div></div>
+    <div class="kpi"><span class="lab">Monthly revenue</span><b>${money(total)}</b><small>${total?`${money(total*12)} a year at this pace${chg!==null?` · <span style="white-space:nowrap">${chg>=0?'▲':'▼'} ${Math.abs(chg)}% vs last month</span>`:''}`:'Add it on a project’s page'}</small></div>
+    <div class="kpi"><span class="lab">Launched (0 → 1)</span><b>${launched.length}</b><small>${launchesBy[5].v} this month${avgTtl!==null?` · ${avgTtl} days idea → launch on average`:''}</small></div>
+    <div class="kpi"><span class="lab">Worked on this week</span><b>${activeWeek}<span class="of"> / ${inWorks.length}</span></b><small>Planned &amp; Building projects you touched in the last 7 days</small></div>
+    <div class="kpi${attention?' warn':''}"><span class="lab">Needs attention</span><b>${attention}</b><small>${tc.stalled} stalled · ${tc.losing} losing pace · ${overdue.length} overdue</small></div></div>
+  <div class="acard full"><h4>Momentum by project</h4><span class="sub">Planned, Building &amp; Launched projects. Each square is one day of the last 4 weeks; darker means more edits that day. The trend compares the last 2 weeks with the 2 weeks before.</span>
+    ${rows.length?`<div class="trsum">${TRO.map(k=>`<span>${TR[k].ic}<b>${tc[k]}</b> ${TR[k].l}</span>`).join('')}</div>
+    <div class="mtab"><div class="mh"><span>Project</span><span>Stage</span><span>Last 4 weeks</span><span>Trend</span><span>To-dos</span><span>Next due</span></div>
+    ${rows.map(r=>{const p=r.p,od=p.due&&p.due<today;return `<div class="mr" data-open="${p.id}"><span class="n">${esc(p.name||'Untitled')}</span><span>${stChip(p.status)}<small class="age">${inStage(p)}d</small></span>${strip(p)}<span class="tr" data-tip="${TR[r.t].d}">${TR[r.t].ic}${TR[r.t].l}</span><span class="td">${r.pr.total?`${r.pr.done}/${r.pr.total}`:'—'}</span><span class="due${od?' od':''}">${p.due?(od?'Overdue ':'')+new Date(p.due+'T00:00').toLocaleDateString(undefined,{month:'short',day:'numeric'}):'—'}</span></div>`}).join('')}</div>`
+    :'<div class="aempty">No Planned, Building or Launched projects yet.</div>'}</div>
   <div class="agrid">
-    <div class="acard"><h4>Pipeline</h4><span class="sub">Projects at each stage, from idea to launch</span>
-      ${hbars(STATUS.map(s=>({label:stChip(s.k),v:L.filter(p=>p.status===s.k).length,tip:s.l})),v=>v)}</div>
-    <div class="acard"><h4>Momentum</h4><span class="sub">Planned &amp; Building projects, by time since last update</span>
-      ${inWorks.length?`<div class="mom">${mom.filter(m=>m.ps.length).map(m=>`<i style="flex:${m.ps.length};background:${m.c}" data-tip="${m.l}: ${m.ps.length}"></i>`).join('')}</div>
-      ${mom.map(m=>`<div class="mrow">${m.ic}<span>${m.l} <small style="color:var(--muted)">· ${m.d}</small></span><span class="c">${m.ps.length}</span></div>`).join('')}
-      ${losing?`<div class="mlist">${[...mom[2].ps,...mom[1].ps].slice(0,6).map(p=>`<div class="it" data-open="${p.id}">${MOM.find(m=>m.k===momOf(p)).ic}<span class="n">${esc(p.name||'Untitled')}</span><span class="d">${quiet(p)} days quiet</span></div>`).join('')}</div>`:''}`
-      :'<div class="aempty">No Planned or Building projects yet.</div>'}</div>
+    <div class="acard"><h4>Pipeline</h4><span class="sub">Projects at each stage, and how long they've sat there on average</span>
+      ${hbars(STATUS.map(st=>{const v=L.filter(p=>p.status===st.k).length,a=avgStage(st.k);return{label:stChip(st.k),v,tip:st.l+': '+v,x:a!==null?`~${a}d`:''}}),v=>v)}
+      <span class="foot2">${L.length?`${Math.round(launched.length/L.length*100)}% of your projects have launched`:''}</span></div>
     <div class="acard"><h4>Launches per month</h4><span class="sub">Projects moved to Launched, last 6 months</span>${cols(launchesBy,v=>v)}</div>
     <div class="acard"><h4>Monthly revenue trend</h4><span class="sub">Total across projects, last 6 months</span>${revBy.some(r=>r.v)?cols(revBy,money):'<div class="aempty">No revenue yet. Add “Monthly revenue” on a project’s page.</div>'}</div>
-    <div class="acard" style="grid-column:1/-1"><h4>Revenue by project</h4><span class="sub">This month</span>
-      ${earners.length?hbars(earners.map(p=>({label:esc(p.name||'Untitled'),v:+p.mrr,id:p.id,tip:(p.name||'Untitled')+': '+money(+p.mrr)+'/mo'})),money,true):'<div class="aempty">No revenue yet. Open a project and fill in “Monthly revenue”.</div>'}</div>
+    <div class="acard"><h4>Revenue by project</h4><span class="sub">${launched.length?`${earningLaunched} of ${launched.length} launched product${launched.length>1?'s':''} earning`:'This month'}</span>
+      ${earners.length?hbars(earners.map(p=>({label:esc(p.name||'Untitled'),v:+p.mrr,id:p.id,tip:(p.name||'Untitled')+': '+money(+p.mrr)+'/mo',x:Math.round(p.mrr/total*100)+'%'})),money,true):'<div class="aempty">No revenue yet. Open a project and fill in “Monthly revenue”.</div>'}</div>
   </div>`;
 }
-function openAnalytics(){if(current)closeProject();anIsOpen=true;const r=$('#anRoot');r.hidden=false;document.body.style.overflow='hidden';renderAnalytics();void r.offsetWidth;r.classList.add('open')}
-function closeAnalytics(){if(!anIsOpen)return;anIsOpen=false;const r=$('#anRoot');r.classList.remove('open');setTimeout(()=>{if(!anIsOpen){r.hidden=true;if(!current)document.body.style.overflow=''}},210)}
-$('#anBtn').onclick=openAnalytics;$('#anClose').onclick=closeAnalytics;$('#anScrim').onclick=closeAnalytics;
+function openAnalytics(){anIsOpen=true;const pop=$('#anPop');pop.hidden=false;$('#anBtn').setAttribute('aria-expanded','true');renderAnalytics();pop.scrollTop=0;void pop.offsetWidth;pop.classList.add('on');
+  setTimeout(()=>document.addEventListener('mousedown',anOutside,true),0)}
+function closeAnalytics(){if(!anIsOpen)return;anIsOpen=false;const pop=$('#anPop');pop.classList.remove('on');$('#anBtn').setAttribute('aria-expanded','false');
+  document.removeEventListener('mousedown',anOutside,true);setTimeout(()=>{if(!anIsOpen)pop.hidden=true},150)}
+function anOutside(e){if(!e.target.closest('#anPop,#anBtn,.antip'))closeAnalytics()}
+$('#anBtn').onclick=()=>anIsOpen?closeAnalytics():openAnalytics();
 $('#anBody').addEventListener('click',e=>{const o=e.target.closest('[data-open]');if(o){closeAnalytics();openProject(o.dataset.open)}});
 {const tip=document.createElement('div');tip.className='antip';tip.hidden=true;document.body.append(tip);
   $('#anBody').addEventListener('mousemove',e=>{const t=e.target.closest('[data-tip]');if(!t){tip.hidden=true;return}tip.textContent=t.dataset.tip;tip.hidden=false;
@@ -642,7 +688,7 @@ function tagEditor(anchor,p,after){
   draw();m._place();inp.focus();
 }
 function handleAct(act,p,el,after){
-  if(act==='status')pick(el,STATUS,p.status,stChip,k=>{if(k==='launched'&&p.status!=='launched')p.launchedAt=Date.now();p.status=k;saveSoon(p);after()});
+  if(act==='status')pick(el,STATUS,p.status,stChip,k=>{if(k!==p.status)p.statusAt=Date.now();if(k==='launched'&&p.status!=='launched')p.launchedAt=Date.now();p.status=k;saveSoon(p);after()});
   else if(act==='prio')pick(el,PRIO,p.priority,prChip,k=>{p.priority=k;saveSoon(p);after()});
   else if(act==='tags')tagEditor(el,p,after);
   else if(act==='rev')revEditor(el,p,after);
@@ -708,7 +754,7 @@ $('#props').addEventListener('input',e=>{const f=e.target.dataset.f;if(!f)return
 $('#props').addEventListener('change',e=>{if(e.target.dataset.f!=='link')return;
   const v=e.target.value.trim(),u=extUrl(v);if(v&&u&&u!==v){current.link=u;saveSoon(current)}renderProps()});
 // Fix links saved earlier without https:// (once, on load).
-function fixOldLinks(){projects.forEach(p=>{const v=(p.link||'').trim(),u=extUrl(v);if(v&&u&&u!==v){p.link=u;saveSoon(p)}})}
+function fixOldLinks(){projects.forEach(p=>{const v=(p.link||'').trim(),u=extUrl(v);if(v&&u&&u!==v){p.link=u;saveSoon(p,{quiet:true})}})}
 // Title wraps onto more lines instead of scrolling sideways; it stays a single line of text (no line breaks).
 function fitTitle(){const t=$('#ptitle');t.style.height='auto';t.style.height=t.scrollHeight+'px'}
 addEventListener('resize',()=>{if(current)fitTitle()});
