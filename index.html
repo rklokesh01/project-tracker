@@ -129,7 +129,11 @@ input.date.overdue{color:#b3261e;font-weight:500}
 .prog .b i{display:block;height:100%;background:#2fa35a;border-radius:9px}
 .muted{color:var(--muted);font-size:12.5px;white-space:nowrap}
 .empty-row td{padding:40px;text-align:center;color:var(--muted);cursor:default}
-.mrrw{display:flex;align-items:center;gap:4px}.mrrw .cur{color:var(--muted)}.mrrw input{max-width:160px}
+.mrrw{display:flex;align-items:center;gap:4px}.mrrw input.cell{width:90px;min-width:0;flex:none}.per{color:var(--muted);font-size:12px;white-space:nowrap}
+.c-mrr{min-width:120px}.mrrcell{display:flex;align-items:center;gap:2px}.mrrcell .cur{color:var(--muted)}
+.mrrcell input{min-width:0;width:100%;font-variant-numeric:tabular-nums}
+.mrrcell input::-webkit-inner-spin-button,.mrrw input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.mrrcell input,.mrrw input{-moz-appearance:textfield}.mrrw .cur{color:var(--muted)}.mrrw input{max-width:160px}
 .trashlink{display:block;border:0;background:none;color:var(--muted);font-size:12.5px;cursor:pointer;padding:6px 10px;margin-top:22px}
 .trashlink:hover{color:var(--ink)}
 .trashlink[hidden]{display:none}
@@ -340,7 +344,7 @@ tr:has(.rowdel.armed) .openhint{opacity:0}
 <script>
 const STATUS=[{k:'idea',l:'Idea'},{k:'planned',l:'Planned'},{k:'building',l:'Building'},{k:'launched',l:'Launched'},{k:'paused',l:'Paused'},{k:'dropped',l:'Dropped'}];
 const PRIO=[{k:'p1',l:'High'},{k:'p2',l:'Medium'},{k:'p3',l:'Low'}];
-const COLS=[{k:'name',l:'Project'},{k:'status',l:'Status'},{k:'priority',l:'Priority'},{k:'tags',l:'Tags'},{k:'rev',l:'Revenue'},{k:'next',l:'Next action'},{k:'due',l:'Due'},{k:'progress',l:'To-dos'},{k:'updated',l:'Updated'}];
+const COLS=[{k:'name',l:'Project'},{k:'status',l:'Status'},{k:'priority',l:'Priority'},{k:'tags',l:'Tags'},{k:'rev',l:'Monetization'},{k:'mrr',l:'Revenue /mo'},{k:'next',l:'Next action'},{k:'due',l:'Due'},{k:'progress',l:'To-dos'},{k:'updated',l:'Updated'}];
 const TAGC=[['#e1e4ff','#2a37b8'],['#ffe7d6','#95501a'],['#dcf7ee','#0e7a5a'],['#f0e0fc','#6a22b0'],['#ffe1e8','#a3204a'],['#d4f5fb','#0b6573'],['#f1f5cc','#5f6810'],['#ececea','#4f4f4a']];
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -432,6 +436,7 @@ function sortList(list){
     priority:(a,b)=>pi(a.priority)-pi(b.priority)||si(a.status)-si(b.status),
     tags:(a,b)=>(a.tags[0]||'~').localeCompare(b.tags[0]||'~'),
     rev:(a,b)=>(revs(a)[0]||'~').localeCompare(revs(b)[0]||'~'),
+    mrr:(a,b)=>(+b.mrr||0)-(+a.mrr||0),
     next:(a,b)=>(a.next||'~').localeCompare(b.next||'~'),
     due:(a,b)=>(a.due||'9999').localeCompare(b.due||'9999'),
     progress:(a,b)=>{const x=progress(a),y=progress(b);return(x.total?x.done/x.total:-1)-(y.total?y.done/y.total:-1)},
@@ -446,6 +451,7 @@ function rowHTML(p){
   <td><span data-act="prio">${prChip(p.priority)}</span></td>
   <td class="c-tags" data-act="tags">${p.tags.length?p.tags.map(tagChip).join(''):'<span class="ph">+ Add tag</span>'}</td>
   <td class="c-tags c-rev" data-act="rev"${p.revNote?` title="${esc(p.revNote)}"`:''}>${revs(p).length?revs(p).map(revChip).join(''):'<span class="ph">+ How it earns</span>'}</td>
+  <td class="c-mrr"><span class="mrrcell"><span class="cur">$</span><input class="cell" data-f="mrr" type="number" min="0" step="any" inputmode="decimal" value="${p.mrr||''}" placeholder="0" title="Monthly revenue (USD)"></span></td>
   <td><input class="cell" data-f="next" value="${esc(p.next)}" placeholder="What's next?"></td>
   <td><input type="date" class="cell date ${od?'overdue':''}" data-f="due" value="${esc(p.due)}"></td>
   <td>${pr.total?`<div class="prog"><div class="b"><i style="width:${Math.round(pr.done/pr.total*100)}%"></i></div>${pr.done}/${pr.total}</div>`:'<span class="ph">—</span>'}</td>
@@ -561,7 +567,7 @@ $('#anBody').addEventListener('click',e=>{const o=e.target.closest('[data-open]'
 let colW=(()=>{try{return JSON.parse(localStorage.getItem('tracker-colw')||'null')}catch{return null}})(),noSortUntil=0;
 function applyColW(){const t=$('#tbl');
   if(!colW){t.classList.remove('fixed');t.style.width='';$('#cols').innerHTML='';return}
-  t.classList.add('fixed');const dw={name:300,tags:210,rev:200,next:200};$('#cols').innerHTML=COLS.map(c=>`<col style="width:${colW[c.k]||dw[c.k]||120}px">`).join('');
+  t.classList.add('fixed');const dw={name:300,tags:210,rev:200,mrr:130,next:200};$('#cols').innerHTML=COLS.map(c=>`<col style="width:${colW[c.k]||dw[c.k]||120}px">`).join('');
   t.style.width=COLS.reduce((a,c)=>a+(colW[c.k]||dw[c.k]||120),0)+'px'}
 $('#thead').addEventListener('pointerdown',e=>{const g=e.target.closest('.colgrip');if(!g)return;e.preventDefault();e.stopPropagation();
   // Measure any column without a saved width (e.g. a column added after widths were saved).
@@ -624,7 +630,8 @@ $('#tbody').addEventListener('click',e=>{
   if(a&&a.dataset.act!=='open')return handleAct(a.dataset.act,p,a,render);
   openProject(p.id);
 });
-$('#tbody').addEventListener('input',e=>{const f=e.target.dataset.f;if(!f)return;const p=byId(e.target.closest('tr').dataset.id);p[f]=e.target.value;saveSoon(p)});
+function setMrr(p,raw){clearTimeout(setMrr.t);setMrr.t=setTimeout(()=>{if(anIsOpen)renderAnalytics()},400);const v=Math.max(0,parseFloat(raw)||0);p.mrr=v;p.revLog={...(p.revLog||{}),[ym()]:v};saveSoon(p)}
+$('#tbody').addEventListener('input',e=>{const f=e.target.dataset.f;if(!f)return;const p=byId(e.target.closest('tr').dataset.id);if(f==='mrr')return setMrr(p,e.target.value);p[f]=e.target.value;saveSoon(p)});
 $('#tbody').addEventListener('change',e=>{if(e.target.dataset.f==='due')render()});
 document.addEventListener('click',e=>{const d=e.target.closest('input.date');if(d&&d.showPicker)try{d.showPicker()}catch{}});
 $('#tbody').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('input.cell'))e.target.blur()});
@@ -713,16 +720,16 @@ function renderProps(){
   <label>Status</label><div><span data-act="status">${stChip(p.status)}</span></div>
   <label>Priority</label><div><span data-act="prio">${prChip(p.priority)}</span></div>
   <label>Tags</label><div data-act="tags" style="cursor:pointer">${p.tags.length?p.tags.map(tagChip).join(''):'<span class="ph">+ Add tag</span>'}</div>
-  <label>Revenue</label><div data-act="rev" style="cursor:pointer">${revs(p).length?revs(p).map(revChip).join(''):'<span class="ph">+ How it earns</span>'}</div>
-  <label>Revenue plan</label><div><input class="cell" data-f="revNote" value="${esc(p.revNote||'')}" placeholder="e.g. Rank on Google for “pdf to jpg”, monetise with AdSense"></div>
-  <label>Monthly revenue (USD)</label><div class="mrrw"><span class="cur">${cur()}</span><input class="cell" data-f="mrr" type="number" min="0" step="any" inputmode="decimal" value="${p.mrr||''}" placeholder="0"></div>
+  <label>Monetization</label><div data-act="rev" style="cursor:pointer">${revs(p).length?revs(p).map(revChip).join(''):'<span class="ph">+ How it earns</span>'}</div>
+  <label>Monetization plan</label><div><input class="cell" data-f="revNote" value="${esc(p.revNote||'')}" placeholder="e.g. Rank on Google for “pdf to jpg”, monetise with AdSense"></div>
+  <label>Revenue</label><div class="mrrw"><span class="cur">${cur()}</span><input class="cell" data-f="mrr" type="number" min="0" step="any" inputmode="decimal" value="${p.mrr||''}" placeholder="0"><span class="per">per month (USD)</span></div>
   <label>Next action</label><div><input class="cell" data-f="next" value="${esc(p.next)}" placeholder="What's the very next step?"></div>
   <label>Due</label><div><input type="date" class="cell date" data-f="due" value="${esc(p.due)}"></div>
   <label>Link</label><div><input class="cell" data-f="link" value="${esc(p.link)}" placeholder="Repo, site, Figma…">${extUrl(p.link)?`<a class="ext" href="${esc(extUrl(p.link))}" target="_blank" rel="noopener">Open ↗</a>`:''}</div>`;
 }
 $('#props').addEventListener('click',e=>{const a=e.target.closest('[data-act]');if(a)handleAct(a.dataset.act,current,a,renderProps)});
 $('#props').addEventListener('input',e=>{const f=e.target.dataset.f;if(!f)return;
-  if(f==='mrr'){const v=Math.max(0,parseFloat(e.target.value)||0);current.mrr=v;current.revLog={...(current.revLog||{}),[ym()]:v};saveSoon(current);return}
+  if(f==='mrr')return setMrr(current,e.target.value);
   current[f]=e.target.value;saveSoon(current)});
 $('#props').addEventListener('change',e=>{if(e.target.dataset.f!=='link')return;
   const v=e.target.value.trim(),u=extUrl(v);if(v&&u&&u!==v){current.link=u;saveSoon(current)}renderProps()});
