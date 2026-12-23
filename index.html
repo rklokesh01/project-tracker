@@ -130,21 +130,8 @@ input.date.overdue{color:#b3261e;font-weight:500}
 .trashlink{display:block;border:0;background:none;color:var(--muted);font-size:12.5px;cursor:pointer;padding:6px 10px;margin-top:22px}
 .trashlink:hover{color:var(--ink)}
 .trashlink[hidden]{display:none}
-.toprow{display:flex;align-items:flex-start;gap:12px}.toprow h1{flex:1;min-width:0}
-.anbtn{flex:none;margin-top:10px;border:1px solid var(--line);background:#fff;border-radius:9px;padding:7px 13px;font:inherit;font-size:13.5px;font-weight:500;cursor:pointer;color:var(--ink)}
-.anbtn:hover{background:var(--hover)}
-.toprow{position:relative}
-.anbtn{display:inline-flex;align-items:center;gap:7px}
-.anbtn .chv{color:var(--muted);transition:transform .2s cubic-bezier(.16,1,.3,1)}
-.anbtn[aria-expanded=true]{background:var(--hover);border-color:#d6d6d1}
-.anbtn[aria-expanded=true] .chv{transform:rotate(180deg)}
-.anpop{position:absolute;right:0;top:calc(100% + 8px);z-index:30;width:min(920px,calc(100vw - 32px));max-height:min(78vh,920px);overflow:auto;overscroll-behavior:contain;
-  background:#fafaf8;border:1px solid var(--line);border-radius:14px;box-shadow:0 20px 50px rgba(20,20,40,.14),0 3px 10px rgba(20,20,40,.06);padding:16px;
-  opacity:0;transform:translateY(-6px) scale(.985);transform-origin:top right;transition:opacity .14s ease-in,transform .14s ease-in}
-.anpop.on{opacity:1;transform:none;transition:opacity .2s ease-out,transform .26s cubic-bezier(.16,1,.3,1)}
-.anpop[hidden]{display:none}
-.anpophead{display:flex;align-items:baseline;gap:10px;margin:0 2px 12px}.anpophead b{font-size:15px}.anpophead span{margin-left:auto;color:var(--muted);font-size:12.5px}
-.anpop .anbody{margin-top:0}
+.anwrap{margin-top:34px;border-top:1px solid var(--line);padding-top:14px}
+.anusd{color:var(--muted);font-size:12.5px}.anusd[hidden]{display:none}
 .anhead{display:flex;align-items:center;gap:10px}
 .anhead>button{border:0;background:none;font:inherit;font-size:15px;font-weight:600;color:var(--ink);cursor:pointer;padding:6px 8px 6px 4px;border-radius:8px}
 .anhead>button:hover{background:var(--hover)}
@@ -287,11 +274,7 @@ tr:has(.rowdel.armed) .openhint{opacity:0}
 </head>
 <body>
 <div class="wrap">
-  <div class="toprow"><h1 id="title" contenteditable="true" spellcheck="false">Projects</h1><button class="anbtn" id="anBtn" aria-expanded="false" aria-controls="anPop">📊 Analytics <svg class="chv" width="10" height="6" viewBox="0 0 10 6" aria-hidden="true"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-    <div class="anpop an" id="anPop" role="dialog" aria-label="Analytics and performance" hidden>
-      <div class="anpophead"><b>Analytics &amp; performance</b><span>All amounts in USD</span></div>
-      <div class="anbody" id="anBody"></div>
-    </div></div>
+  <h1 id="title" contenteditable="true" spellcheck="false">Projects</h1>
   <div class="subrow"><span id="sub"></span><button class="sync" id="syncState"></button></div>
   <div class="bar">
     <input class="search" id="search" placeholder="Search projects, notes, tags…">
@@ -311,6 +294,10 @@ tr:has(.rowdel.armed) .openhint{opacity:0}
   </div>
   <div class="hbar" id="hbar" hidden><div class="hthumb" id="hthumb"></div></div>
   <button class="trashlink" id="trashLink" hidden></button>
+  <section class="an anwrap" id="anSec">
+    <div class="anhead"><button id="anBtn" aria-expanded="false" aria-controls="anBody"><span class="chev">▸</span> 📊 Analytics &amp; performance</button><span class="spacer"></span><span class="anusd" hidden>All amounts in USD</span></div>
+    <div class="anbody" id="anBody" hidden></div>
+  </section>
   <div class="foot" id="foot">Saved in this browser. Turn on GitHub sync (•••) to use it on all your devices, or Export a backup.</div>
 </div>
 
@@ -572,13 +559,12 @@ function renderAnalytics(){
       ${earners.length?hbars(earners.map(p=>({label:esc(p.name||'Untitled'),v:+p.mrr,id:p.id,tip:(p.name||'Untitled')+': '+money(+p.mrr)+'/mo',x:Math.round(p.mrr/total*100)+'%'})),money,true):'<div class="aempty">No revenue yet. Open a project and fill in “Monthly revenue”.</div>'}</div>
   </div>`;
 }
-function openAnalytics(){anIsOpen=true;const pop=$('#anPop');pop.hidden=false;$('#anBtn').setAttribute('aria-expanded','true');renderAnalytics();pop.scrollTop=0;void pop.offsetWidth;pop.classList.add('on');
-  setTimeout(()=>document.addEventListener('mousedown',anOutside,true),0)}
-function closeAnalytics(){if(!anIsOpen)return;anIsOpen=false;const pop=$('#anPop');pop.classList.remove('on');$('#anBtn').setAttribute('aria-expanded','false');
-  document.removeEventListener('mousedown',anOutside,true);setTimeout(()=>{if(!anIsOpen)pop.hidden=true},150)}
-function anOutside(e){if(!e.target.closest('#anPop,#anBtn,.antip'))closeAnalytics()}
-$('#anBtn').onclick=()=>anIsOpen?closeAnalytics():openAnalytics();
-$('#anBody').addEventListener('click',e=>{const o=e.target.closest('[data-open]');if(o){closeAnalytics();openProject(o.dataset.open)}});
+function setAn(open){anIsOpen=open;try{localStorage.setItem('tracker-an',open?'1':'0')}catch{}
+  $('#anBtn').setAttribute('aria-expanded',open);$('#anBody').hidden=!open;document.querySelector('.anusd').hidden=!open;if(open)renderAnalytics()}
+function openAnalytics(){setAn(true)}function closeAnalytics(){setAn(false)}
+$('#anBtn').onclick=()=>setAn(!anIsOpen);
+try{if(localStorage.getItem('tracker-an')==='1')queueMicrotask(()=>setAn(true))}catch{}
+$('#anBody').addEventListener('click',e=>{const o=e.target.closest('[data-open]');if(o)openProject(o.dataset.open)});
 {const tip=document.createElement('div');tip.className='antip';tip.hidden=true;document.body.append(tip);
   $('#anBody').addEventListener('mousemove',e=>{const t=e.target.closest('[data-tip]');if(!t){tip.hidden=true;return}tip.textContent=t.dataset.tip;tip.hidden=false;
     tip.style.left=Math.min(innerWidth-tip.offsetWidth-8,e.clientX+12)+'px';tip.style.top=(e.clientY-34)+'px'});
@@ -950,7 +936,7 @@ $('#importIn').onchange=async e=>{
 };
 
 document.addEventListener('keydown',e=>{
-  if(e.key==='Escape'){if(document.querySelector('.lb'))return document.querySelector('.lb').remove();if(menuEl)return closeMenu();if(current)return closeProject();if(anIsOpen)return closeAnalytics()}
+  if(e.key==='Escape'){if(document.querySelector('.lb'))return document.querySelector('.lb').remove();if(menuEl)return closeMenu();if(current)return closeProject()}
   if(e.key.toLowerCase()==='n'&&!current&&!e.metaKey&&!e.ctrlKey&&!e.target.closest('input,[contenteditable],select')){e.preventDefault();newProject()}
 });
 
