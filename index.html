@@ -45,6 +45,9 @@ select.tagsel.on{border-color:var(--ink);color:var(--ink);background-color:var(-
 .clearf{border:0;background:none;color:var(--muted);font-size:12.5px;cursor:pointer;padding:6px 8px;border-radius:8px;white-space:nowrap}
 .clearf:hover{color:var(--ink);background:var(--hover)}
 .clearf[hidden]{display:none}
+.clearf:disabled{opacity:.4;cursor:default;background:none!important;color:var(--muted)!important}
+#clearF:not(:disabled){color:var(--ink);border:1px solid var(--line);background:#fff}
+#clearF:not(:disabled):hover{background:var(--hover)}
 .empty-row .clearf{margin-left:6px;color:var(--accent)}
 select.tagsel:focus-visible{box-shadow:0 0 0 2px #e3ebfd}
 .tablewrap{overflow-x:auto;border-top:1px solid var(--line);scrollbar-width:none;overscroll-behavior-x:contain}
@@ -280,7 +283,7 @@ tr:has(.rowdel.armed) .openhint{opacity:0}
     <input class="search" id="search" placeholder="Search projects, notes, tags…">
     <div class="fchips" id="fchips"></div>
     <select class="tagsel" id="tagsel"></select>
-    <button class="clearf" id="clearF" hidden>✕ Clear filters</button>
+    <button class="clearf" id="clearF" disabled title="Clear tag, status and search filters">✕ Clear filters</button>
     <div class="spacer"></div>
     <button class="btn" id="moreBtn">•••</button>
     <button class="btn primary" id="newBtn">+ New project</button>
@@ -461,7 +464,7 @@ function render(){queueMicrotask(()=>{try{renderAnalytics()}catch(e){console.err
   if(tagFilter&&!tags.includes(tagFilter))tagFilter='';
   $('#tagsel').innerHTML=`<option value="">All tags</option>`+tags.map(t=>`<option ${t===tagFilter?'selected':''}>${esc(t)}</option>`).join('');
   $('#tagsel').classList.toggle('on',!!tagFilter);
-  $('#clearF').hidden=!(tagFilter||statusFilter.size||$('#search').value.trim());
+  $('#clearF').disabled=!(tagFilter||statusFilter.size||$('#search').value.trim());
 }
 const byId=id=>projects.find(p=>p.id===id);
 
