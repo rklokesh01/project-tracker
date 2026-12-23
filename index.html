@@ -130,7 +130,13 @@ input.date.overdue{color:#b3261e;font-weight:500}
 .trashlink{display:block;border:0;background:none;color:var(--muted);font-size:12.5px;cursor:pointer;padding:6px 10px;margin-top:22px}
 .trashlink:hover{color:var(--ink)}
 .trashlink[hidden]{display:none}
-.an{margin-top:34px;border-top:1px solid var(--line);padding-top:14px}
+.toprow{display:flex;align-items:flex-start;gap:12px}.toprow h1{flex:1;min-width:0}
+.anbtn{flex:none;margin-top:10px;border:1px solid var(--line);background:#fff;border-radius:9px;padding:7px 13px;font:inherit;font-size:13.5px;font-weight:500;cursor:pointer;color:var(--ink)}
+.anbtn:hover{background:var(--hover)}
+.anpage{width:min(980px,100%)}
+#anRoot.open .page{transform:none;opacity:1}#anRoot.open .scrim{opacity:1}
+.anin{padding:6px 32px 40px}.anin h2{font-size:28px;font-weight:650;letter-spacing:-.02em;margin:6px 0 16px}
+@media (max-width:600px){.anin{padding:6px 16px 32px}}
 .anhead{display:flex;align-items:center;gap:10px}
 .anhead>button{border:0;background:none;font:inherit;font-size:15px;font-weight:600;color:var(--ink);cursor:pointer;padding:6px 8px 6px 4px;border-radius:8px}
 .anhead>button:hover{background:var(--hover)}
@@ -188,8 +194,11 @@ input.date.overdue{color:#b3261e;font-weight:500}
 .menu input{width:100%;border:0;border-bottom:1px solid var(--line);outline:none;padding:6px 8px 8px;margin-bottom:4px}
 .menu .none{padding:8px;color:var(--muted);font-size:12.5px}
 /* page */
-.scrim{position:fixed;inset:0;background:rgba(20,20,18,.22);z-index:20;opacity:0;transition:opacity .18s}
-.page{position:fixed;top:0;right:0;bottom:0;width:min(900px,100%);background:#fff;z-index:21;overflow-y:auto;box-shadow:-12px 0 40px rgba(0,0,0,.08);transform:translateX(30px);opacity:0;transition:transform .2s ease,opacity .18s}
+.scrim{position:fixed;inset:0;background:rgba(20,20,18,.22);z-index:20;opacity:0;transition:opacity .22s ease}
+.page{position:fixed;top:0;right:0;bottom:0;width:min(900px,100%);background:#fff;z-index:21;overflow-y:auto;overscroll-behavior:contain;box-shadow:-12px 0 40px rgba(0,0,0,.08);transform:translate3d(48px,0,0);opacity:0;will-change:transform,opacity;
+  transition:transform .2s cubic-bezier(.4,0,1,1),opacity .16s ease-in}
+.open .page{transition:transform .32s cubic-bezier(.16,1,.3,1),opacity .2s ease-out}
+html{scrollbar-gutter:stable}
 .open .scrim{opacity:1}.open .page{transform:none;opacity:1}
 .ptop{display:flex;align-items:center;gap:8px;padding:12px 18px;color:var(--muted);font-size:12.5px}
 .ptop .x{border:0;background:none;cursor:pointer;font-size:18px;color:var(--muted);padding:2px 8px;border-radius:6px}
@@ -252,7 +261,7 @@ tr:has(.rowdel.armed) .openhint{opacity:0}
 </head>
 <body>
 <div class="wrap">
-  <h1 id="title" contenteditable="true" spellcheck="false">Projects</h1>
+  <div class="toprow"><h1 id="title" contenteditable="true" spellcheck="false">Projects</h1><button class="anbtn" id="anBtn" title="Analytics &amp; performance">📊 Analytics</button></div>
   <div class="subrow"><span id="sub"></span><button class="sync" id="syncState"></button></div>
   <div class="bar">
     <input class="search" id="search" placeholder="Search projects, notes, tags…">
@@ -272,13 +281,15 @@ tr:has(.rowdel.armed) .openhint{opacity:0}
   </div>
   <div class="hbar" id="hbar" hidden><div class="hthumb" id="hthumb"></div></div>
   <button class="trashlink" id="trashLink" hidden></button>
-  <section class="an" id="an">
-    <div class="anhead"><button id="anToggle" aria-expanded="false"><span class="chev">▸</span> 📊 Analytics &amp; performance</button><span class="spacer"></span><select id="anCur" class="cursel" title="Currency" hidden><option>₹</option><option>$</option><option>€</option><option>£</option></select></div>
-    <div class="anbody" id="anBody" hidden></div>
-  </section>
   <div class="foot" id="foot">Saved in this browser. Turn on GitHub sync (•••) to use it on all your devices, or Export a backup.</div>
 </div>
 
+<div id="anRoot" class="an" hidden><div class="scrim" id="anScrim"></div>
+  <div class="page anpage" role="dialog" aria-label="Analytics and performance">
+    <div class="ptop"><button class="x" id="anClose" title="Close (Esc)">✕</button><span>Analytics &amp; performance</span><span class="spacer"></span><span class="muted" style="font-size:12.5px">All amounts in USD</span></div>
+    <div class="anin"><h2>Analytics &amp; performance</h2><div class="anbody" id="anBody"></div></div>
+  </div>
+</div>
 <div id="pageRoot" hidden>
   <div class="scrim" id="scrim"></div>
   <div class="page" id="page">
@@ -477,9 +488,9 @@ const byId=id=>projects.find(p=>p.id===id);
 
 /* ---------- analytics & performance ---------- */
 const ym=(d=new Date())=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;
-const cur=()=>{try{return localStorage.getItem('tracker-cur')||'₹'}catch{return'₹'}};
-const money=v=>cur()+(v>=1e7?(v/1e7).toFixed(1).replace(/\.0$/,'')+'Cr':v>=1e5&&cur()==='₹'?(v/1e5).toFixed(1).replace(/\.0$/,'')+'L':v>=1e6?(v/1e6).toFixed(1).replace(/\.0$/,'')+'M':v>=1e4?(v/1e3).toFixed(1).replace(/\.0$/,'')+'k':Math.round(v).toLocaleString());
-const anOpen=()=>{try{return localStorage.getItem('tracker-an')==='1'}catch{return false}};
+const cur=()=>'$';   // all money is in US dollars
+const money=v=>cur()+(v>=1e9?(v/1e9).toFixed(1).replace(/\.0$/,'')+'B':v>=1e6?(v/1e6).toFixed(1).replace(/\.0$/,'')+'M':v>=1e4?(v/1e3).toFixed(1).replace(/\.0$/,'')+'k':Math.round(v).toLocaleString('en-US'));
+let anIsOpen=false;const anOpen=()=>anIsOpen;
 function lastMonths(n){const out=[],d=new Date();d.setDate(1);for(let i=n-1;i>=0;i--){const x=new Date(d.getFullYear(),d.getMonth()-i,1);out.push({k:ym(x),l:x.toLocaleString(undefined,{month:'short'})})}return out}
 function revAt(p,m){const log=p.revLog||{};const ks=Object.keys(log).filter(k=>k<=m).sort();if(ks.length)return+log[ks[ks.length-1]]||0;return!Object.keys(log).length&&m===ym()?+p.mrr||0:0}
 const MOM=[{k:'active',l:'Active',d:'updated in the last 7 days',c:'#1e8e3e',ic:'<svg class="dot" viewBox="0 0 16 16"><circle cx="8" cy="8" r="7.2" fill="#1e8e3e"/><path d="M4.9 8.3l2.1 2.1 4.1-4.3" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>'},
@@ -487,7 +498,7 @@ const MOM=[{k:'active',l:'Active',d:'updated in the last 7 days',c:'#1e8e3e',ic:
   {k:'stalled',l:'Stalled',d:'15+ days quiet',c:'#c5221f',ic:'<svg class="dot" viewBox="0 0 16 16"><circle cx="8" cy="8" r="7.2" fill="#c5221f"/><rect x="5.5" y="4.9" width="1.8" height="6.2" rx=".9" fill="#fff"/><rect x="8.7" y="4.9" width="1.8" height="6.2" rx=".9" fill="#fff"/></svg>'}];
 const quiet=p=>Math.floor((Date.now()-p.updated)/DAY),momOf=p=>{const d=quiet(p);return d<=7?'active':d<=14?'slowing':'stalled'};
 function renderAnalytics(){
-  const body=$('#anBody'),open=anOpen();$('#anToggle').setAttribute('aria-expanded',open);body.hidden=!open;$('#anCur').hidden=!open;$('#anCur').value=cur();if(!open)return;
+  const body=$('#anBody');if(!anIsOpen)return;
   const L=live(),now=ym(),mo=lastMonths(6);
   const inWorks=L.filter(p=>['planned','building'].includes(p.status));
   const mom=MOM.map(m=>({...m,ps:inWorks.filter(p=>momOf(p)===m.k).sort((a,b)=>a.updated-b.updated)}));
@@ -500,7 +511,7 @@ function renderAnalytics(){
   const hbars=(rows,fmt,click)=>{const mx=Math.max(1,...rows.map(r=>r.v));return rows.map(r=>`<div class="hrow"><span class="nm${click?' link':''}"${click?` data-open="${r.id}"`:''}>${r.label}</span><span class="hbarw"><span class="hb" style="display:block;width:${r.v/mx*100}%" data-tip="${esc(r.tip)}"></span></span><span class="v">${fmt(r.v)}</span></div>`).join('')};
   const cols=(rows,fmt)=>{const mx=Math.max(1,...rows.map(r=>r.v));return `<div class="cols">${rows.map(r=>`<div class="col"><span class="cv">${r.v?fmt(r.v):''}</span><span class="cb" style="height:${r.v/mx*100}%" data-tip="${esc(r.l+': '+fmt(r.v))}"></span></div>`).join('')}</div><div class="clabs">${rows.map(r=>`<span>${r.l}</span>`).join('')}</div>`};
   body.innerHTML=`<div class="kpis">
-    <div class="kpi"><span class="lab">Monthly revenue</span><b>${money(total)}</b><small>${earners.length?`${earners.length} earning project${earners.length>1?'s':''}${chg!==null?` · ${chg>=0?'▲':'▼'} ${Math.abs(chg)}% vs last month`:''}`:'Add it on a project’s page'}</small></div>
+    <div class="kpi"><span class="lab">Monthly revenue</span><b>${money(total)}</b><small>${earners.length?`${earners.length} earning project${earners.length>1?'s':''}${chg!==null?` · <span style="white-space:nowrap">${chg>=0?'▲':'▼'} ${Math.abs(chg)}% vs last month</span>`:''}`:'Add it on a project’s page'}</small></div>
     <div class="kpi"><span class="lab">Launched (0 → 1)</span><b>${launched.length}</b><small>${launchesBy[5].v} this month</small></div>
     <div class="kpi"><span class="lab">In the works</span><b>${inWorks.length}</b><small>Planned + Building</small></div>
     <div class="kpi"><span class="lab">Losing momentum</span><b>${losing}</b><small>${mom[2].ps.length} stalled 15+ days</small></div></div>
@@ -518,9 +529,10 @@ function renderAnalytics(){
       ${earners.length?hbars(earners.map(p=>({label:esc(p.name||'Untitled'),v:+p.mrr,id:p.id,tip:(p.name||'Untitled')+': '+money(+p.mrr)+'/mo'})),money,true):'<div class="aempty">No revenue yet. Open a project and fill in “Monthly revenue”.</div>'}</div>
   </div>`;
 }
-$('#anToggle').onclick=()=>{try{localStorage.setItem('tracker-an',anOpen()?'0':'1')}catch{}renderAnalytics()};
-$('#anCur').onchange=e=>{try{localStorage.setItem('tracker-cur',e.target.value)}catch{}renderAnalytics()};
-$('#anBody').addEventListener('click',e=>{const o=e.target.closest('[data-open]');if(o)openProject(o.dataset.open)});
+function openAnalytics(){if(current)closeProject();anIsOpen=true;const r=$('#anRoot');r.hidden=false;document.body.style.overflow='hidden';renderAnalytics();void r.offsetWidth;r.classList.add('open')}
+function closeAnalytics(){if(!anIsOpen)return;anIsOpen=false;const r=$('#anRoot');r.classList.remove('open');setTimeout(()=>{if(!anIsOpen){r.hidden=true;if(!current)document.body.style.overflow=''}},210)}
+$('#anBtn').onclick=openAnalytics;$('#anClose').onclick=closeAnalytics;$('#anScrim').onclick=closeAnalytics;
+$('#anBody').addEventListener('click',e=>{const o=e.target.closest('[data-open]');if(o){closeAnalytics();openProject(o.dataset.open)}});
 {const tip=document.createElement('div');tip.className='antip';tip.hidden=true;document.body.append(tip);
   $('#anBody').addEventListener('mousemove',e=>{const t=e.target.closest('[data-tip]');if(!t){tip.hidden=true;return}tip.textContent=t.dataset.tip;tip.hidden=false;
     tip.style.left=Math.min(innerWidth-tip.offsetWidth-8,e.clientX+12)+'px';tip.style.top=(e.clientY-34)+'px'});
@@ -644,20 +656,23 @@ window.addEventListener('popstate',route);
 
 function showPage(id){
   const p=byId(id);if(!p)return;if(current&&current!==p)saveNotes();current=p;
-  const root=$('#pageRoot');root.hidden=false;requestAnimationFrame(()=>root.classList.add('open'));
+  const root=$('#pageRoot'),wasOpen=root.classList.contains('open');root.hidden=false;
   document.body.style.overflow='hidden';
-  $('#ptitle').value=p.name;requestAnimationFrame(fitTitle);$('#crumb').textContent=$('#title').textContent.trim()+' / '+(p.name||'Untitled');
+  $('#ptitle').value=p.name;fitTitle();$('#crumb').textContent=$('#title').textContent.trim()+' / '+(p.name||'Untitled');
   $('#saved').textContent='';renderProps();{const d=$('#delBtn');clearTimeout(d._t);if(d.classList.contains('armed')){d.classList.remove('armed');d.innerHTML=d._orig}}
   $('#notes').innerHTML=p.notes||'';hydrate($('#notes'));$('#notes').querySelectorAll('a[href]:not(.file)').forEach(a=>{const u=extUrl(a.getAttribute('href'));if(u)a.setAttribute('href',u)});
   $('#meta').textContent=`Created ${new Date(p.created).toLocaleDateString(undefined,{year:'numeric',month:'short',day:'numeric'})} · Edited ${ago(p.updated)}`;
   $('#page').scrollTop=0;
-  if(!p.name)setTimeout(()=>$('#ptitle').focus(),60);
+  if(!wasOpen){void root.offsetWidth;root.classList.add('open')}   // content is in place before the slide starts: no jump mid-animation
+  if(!p.name)setTimeout(()=>$('#ptitle').focus({preventScroll:true}),340);
 }
 async function hidePage(){
-  if(!current)return;saveNotes();await flush();const was=current;current=null;
+  if(!current)return;saveNotes();const was=current;current=null;
+  const root=$('#pageRoot');root.classList.remove('open');
+  setTimeout(()=>{if(!current){root.hidden=true;document.body.style.overflow=''}},210);
+  await flush();
   if(isBlank(was)&&projects.includes(was)){await deleteProject(was,{quiet:true})}
-  const root=$('#pageRoot');root.classList.remove('open');document.body.style.overflow='';
-  setTimeout(()=>{if(!current)root.hidden=true},180);render();
+  setTimeout(()=>{if(!current)render()},220);
 }
 function revEditor(anchor,p,after){
   const m=popup(anchor);m.classList.add('revmenu');m.innerHTML=`<input placeholder="Search or add your own…"><div class="list"></div>`;
@@ -681,7 +696,7 @@ function renderProps(){
   <label>Tags</label><div data-act="tags" style="cursor:pointer">${p.tags.length?p.tags.map(tagChip).join(''):'<span class="ph">+ Add tag</span>'}</div>
   <label>Revenue</label><div data-act="rev" style="cursor:pointer">${revs(p).length?revs(p).map(revChip).join(''):'<span class="ph">+ How it earns</span>'}</div>
   <label>Revenue plan</label><div><input class="cell" data-f="revNote" value="${esc(p.revNote||'')}" placeholder="e.g. Rank on Google for “pdf to jpg”, monetise with AdSense"></div>
-  <label>Monthly revenue</label><div class="mrrw"><span class="cur">${cur()}</span><input class="cell" data-f="mrr" type="number" min="0" step="any" inputmode="decimal" value="${p.mrr||''}" placeholder="0"></div>
+  <label>Monthly revenue (USD)</label><div class="mrrw"><span class="cur">${cur()}</span><input class="cell" data-f="mrr" type="number" min="0" step="any" inputmode="decimal" value="${p.mrr||''}" placeholder="0"></div>
   <label>Next action</label><div><input class="cell" data-f="next" value="${esc(p.next)}" placeholder="What's the very next step?"></div>
   <label>Due</label><div><input type="date" class="cell date" data-f="due" value="${esc(p.due)}"></div>
   <label>Link</label><div><input class="cell" data-f="link" value="${esc(p.link)}" placeholder="Repo, site, Figma…">${extUrl(p.link)?`<a class="ext" href="${esc(extUrl(p.link))}" target="_blank" rel="noopener">Open ↗</a>`:''}</div>`;
@@ -889,7 +904,7 @@ $('#importIn').onchange=async e=>{
 };
 
 document.addEventListener('keydown',e=>{
-  if(e.key==='Escape'){if(document.querySelector('.lb'))return document.querySelector('.lb').remove();if(menuEl)return closeMenu();if(current)return closeProject()}
+  if(e.key==='Escape'){if(document.querySelector('.lb'))return document.querySelector('.lb').remove();if(menuEl)return closeMenu();if(current)return closeProject();if(anIsOpen)return closeAnalytics()}
   if(e.key.toLowerCase()==='n'&&!current&&!e.metaKey&&!e.ctrlKey&&!e.target.closest('input,[contenteditable],select')){e.preventDefault();newProject()}
 });
 
