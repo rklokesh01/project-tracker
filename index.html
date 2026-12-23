@@ -64,6 +64,13 @@ th{position:relative}
 .colgrip::after{content:"";position:absolute;left:6px;top:22%;bottom:22%;width:2px;border-radius:2px;background:transparent;transition:background .12s}
 thead:hover .colgrip::after{background:#dcdcd7}
 .colgrip:hover::after,.colgrip.on::after{background:var(--accent);top:0;bottom:0}
+.coldrag{background:#f3f6fe!important}
+th.movable{cursor:grab}
+body.coldragging,body.coldragging *{cursor:grabbing!important;user-select:none!important}
+.colghost{position:fixed;left:0;top:0;z-index:95;pointer-events:none;background:#fff;border:1px solid #d9d9d4;border-radius:8px;padding:6px 12px;font-size:12.5px;font-weight:600;box-shadow:0 10px 26px rgba(20,20,40,.16);transform-origin:left center;rotate:-2deg}
+.coldrop{position:fixed;z-index:94;width:3px;border-radius:2px;background:var(--accent);pointer-events:none;box-shadow:0 0 0 2px rgba(59,111,224,.15)}
+@keyframes coldropflash{0%{background:#e8efff}100%{background:transparent}}
+.coldropped{animation:coldropflash .9s ease-out}
 body.resizing,body.resizing *{cursor:col-resize!important;user-select:none!important}
 table.fixed{table-layout:fixed;min-width:0}
 table.fixed td{overflow:hidden}
@@ -345,7 +352,14 @@ tr:has(.rowdel.armed) .openhint{opacity:0}
 <script>
 const STATUS=[{k:'idea',l:'Idea'},{k:'planned',l:'Planned'},{k:'building',l:'Building'},{k:'launched',l:'Launched'},{k:'paused',l:'Paused'},{k:'dropped',l:'Dropped'}];
 const PRIO=[{k:'p1',l:'High'},{k:'p2',l:'Medium'},{k:'p3',l:'Low'}];
-const COLS=[{k:'name',l:'Project'},{k:'status',l:'Status'},{k:'priority',l:'Priority'},{k:'tags',l:'Tags'},{k:'rev',l:'Monetization'},{k:'mrr',l:'Revenue /mo'},{k:'next',l:'Next action'},{k:'due',l:'Due'},{k:'progress',l:'To-dos'},{k:'updated',l:'Updated'}];
+const COLS_ALL=[{k:'name',l:'Project'},{k:'status',l:'Status'},{k:'priority',l:'Priority'},{k:'tags',l:'Tags'},{k:'rev',l:'Monetization'},{k:'mrr',l:'Revenue /mo'},{k:'next',l:'Next action'},{k:'due',l:'Due'},{k:'progress',l:'To-dos'},{k:'updated',l:'Updated'}];
+// Column order is saved per browser; Project always stays first, and columns added later appear at the end.
+const COLS=(()=>{let o=[];try{o=JSON.parse(localStorage.getItem('tracker-colorder')||'[]')}catch{}
+  const by=Object.fromEntries(COLS_ALL.map(c=>[c.k,c])),seen=new Set(['name']),out=[by.name];
+  for(const k of o)if(by[k]&&!seen.has(k)){seen.add(k);out.push(by[k])}
+  for(const c of COLS_ALL)if(!seen.has(c.k)){seen.add(c.k);out.push(c)}return out})();
+function resetCols(){COLS.splice(0,COLS.length,...COLS_ALL);localStorage.removeItem('tracker-colorder');colW=null;localStorage.removeItem('tracker-colw');render();toast('Columns reset to default')}
+function saveColOrder(){localStorage.setItem('tracker-colorder',JSON.stringify(COLS.map(c=>c.k)))}
 const TAGC=[['#e1e4ff','#2a37b8'],['#ffe7d6','#95501a'],['#dcf7ee','#0e7a5a'],['#f0e0fc','#6a22b0'],['#ffe1e8','#a3204a'],['#d4f5fb','#0b6573'],['#f1f5cc','#5f6810'],['#ececea','#4f4f4a']];
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -446,20 +460,21 @@ function sortList(list){
 }
 function rowHTML(p){
   const pr=progress(p),od=p.due&&p.due<todayISO()&&!['launched','dropped'].includes(p.status);
-  return `<tr data-id="${p.id}">
-  <td class="c-name"><button class="pname" data-act="open"><span class="ic" title="Drag to reorder · click to open"><span class="dc">▤</span><svg class="gr" width="10" height="12" viewBox="0 0 10 12" fill="currentColor"><circle cx="3" cy="2.5" r="1.2"/><circle cx="7" cy="2.5" r="1.2"/><circle cx="3" cy="6" r="1.2"/><circle cx="7" cy="6" r="1.2"/><circle cx="3" cy="9.5" r="1.2"/><circle cx="7" cy="9.5" r="1.2"/></svg></span><span class="t ${p.name?'':'empty'}">${esc(p.name||'Untitled')}</span></button>${p.link?`<a class="ext" href="${esc(p.link)}" target="_blank" rel="noopener" title="${esc(p.link)}">↗</a>`:''}<span class="openhint">Open</span><button class="rowdel" data-act="del" title="Delete project" aria-label="Delete ${esc(p.name||'Untitled')}"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M2.5 4h11M6 4V2.5h4V4M4 4l.7 9.5h6.6L12 4M6.8 6.8v4.4M9.2 6.8v4.4"/></svg></button></td>
-  <td><span data-act="status">${stChip(p.status)}</span></td>
-  <td><span data-act="prio">${prChip(p.priority)}</span></td>
-  <td class="c-tags" data-act="tags">${p.tags.length?p.tags.map(tagChip).join(''):'<span class="ph">+ Add tag</span>'}</td>
-  <td class="c-tags c-rev" data-act="rev"${p.revNote?` title="${esc(p.revNote)}"`:''}>${revs(p).length?revs(p).map(revChip).join(''):'<span class="ph">+ How it earns</span>'}</td>
-  <td class="c-mrr"><span class="mrrcell"><span class="cur">$</span><input class="cell" data-f="mrr" type="number" min="0" step="any" inputmode="decimal" value="${p.mrr||''}" placeholder="0" title="Monthly revenue (USD)"></span></td>
-  <td><input class="cell" data-f="next" value="${esc(p.next)}" placeholder="What's next?"></td>
-  <td><input type="date" class="cell date ${od?'overdue':''}" data-f="due" value="${esc(p.due)}"></td>
-  <td>${pr.total?`<div class="prog"><div class="b"><i style="width:${Math.round(pr.done/pr.total*100)}%"></i></div>${pr.done}/${pr.total}</div>`:'<span class="ph">—</span>'}</td>
-  <td class="muted">${ago(p.updated)}</td></tr>`;
+  const cell={
+    name:`<td class="c-name"><button class="pname" data-act="open"><span class="ic" title="Drag to reorder · click to open"><span class="dc">▤</span><svg class="gr" width="10" height="12" viewBox="0 0 10 12" fill="currentColor"><circle cx="3" cy="2.5" r="1.2"/><circle cx="7" cy="2.5" r="1.2"/><circle cx="3" cy="6" r="1.2"/><circle cx="7" cy="6" r="1.2"/><circle cx="3" cy="9.5" r="1.2"/><circle cx="7" cy="9.5" r="1.2"/></svg></span><span class="t ${p.name?'':'empty'}">${esc(p.name||'Untitled')}</span></button>${p.link?`<a class="ext" href="${esc(p.link)}" target="_blank" rel="noopener" title="${esc(p.link)}">↗</a>`:''}<span class="openhint">Open</span><button class="rowdel" data-act="del" title="Delete project" aria-label="Delete ${esc(p.name||'Untitled')}"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M2.5 4h11M6 4V2.5h4V4M4 4l.7 9.5h6.6L12 4M6.8 6.8v4.4M9.2 6.8v4.4"/></svg></button></td>`,
+    status:`<td><span data-act="status">${stChip(p.status)}</span></td>`,
+    priority:`<td><span data-act="prio">${prChip(p.priority)}</span></td>`,
+    tags:`<td class="c-tags" data-act="tags">${p.tags.length?p.tags.map(tagChip).join(''):'<span class="ph">+ Add tag</span>'}</td>`,
+    rev:`<td class="c-tags c-rev" data-act="rev"${p.revNote?` title="${esc(p.revNote)}"`:''}>${revs(p).length?revs(p).map(revChip).join(''):'<span class="ph">+ How it earns</span>'}</td>`,
+    mrr:`<td class="c-mrr"><span class="mrrcell"><span class="cur">$</span><input class="cell" data-f="mrr" type="number" min="0" step="any" inputmode="decimal" value="${p.mrr||''}" placeholder="0" title="Monthly revenue (USD)"></span></td>`,
+    next:`<td><input class="cell" data-f="next" value="${esc(p.next)}" placeholder="What's next?"></td>`,
+    due:`<td><input type="date" class="cell date ${od?'overdue':''}" data-f="due" value="${esc(p.due)}"></td>`,
+    progress:`<td>${pr.total?`<div class="prog"><div class="b"><i style="width:${Math.round(pr.done/pr.total*100)}%"></i></div>${pr.done}/${pr.total}</div>`:'<span class="ph">—</span>'}</td>`,
+    updated:`<td class="muted">${ago(p.updated)}</td>`};
+  return `<tr data-id="${p.id}">${COLS.map(c=>cell[c.k]).join('')}</tr>`;
 }
 function render(){queueMicrotask(()=>{try{renderAnalytics()}catch(e){console.error(e)}});
-  $('#thead').innerHTML=COLS.map(c=>`<th data-sort="${c.k}">${c.l}${sortKey===c.k?`<span class="arr">${sortDir>0?'▲':'▼'}</span>`:''}<span class="colgrip" data-k="${c.k}" title="Drag to resize · double-click to reset"></span></th>`).join('');
+  $('#thead').innerHTML=COLS.map(c=>`<th data-sort="${c.k}"${c.k==='name'?'':' class="movable" title="Click to sort · drag to move"'}>${c.l}${sortKey===c.k?`<span class="arr">${sortDir>0?'▲':'▼'}</span>`:''}<span class="colgrip" data-k="${c.k}" title="Drag to resize · double-click to reset"></span></th>`).join('');
   applyColW();
   const list=filtered();
   $('#tbody').innerHTML=list.length?list.map(rowHTML).join(''):`<tr class="empty-row"><td colspan="${COLS.length}">${live().length?'No projects match these filters. <button class="clearf" data-clear>Clear filters</button>':'No projects yet — click “+ New project” to add your first one.'}</td></tr>`;
@@ -578,6 +593,29 @@ $('#thead').addEventListener('pointerdown',e=>{const g=e.target.closest('.colgri
   const up=()=>{g.classList.remove('on');document.body.classList.remove('resizing');g.removeEventListener('pointermove',mv);g.removeEventListener('pointerup',up);
     localStorage.setItem('tracker-colw',JSON.stringify(colW));noSortUntil=Date.now()+300};
   g.addEventListener('pointermove',mv);g.addEventListener('pointerup',up)});
+/* ---------- drag column headers to reorder ---------- */
+$('#thead').addEventListener('pointerdown',e=>{
+  const th=e.target.closest('th.movable');if(!th||e.target.closest('.colgrip')||e.button!==0)return;
+  const wrap=document.querySelector('.tablewrap'),k=th.dataset.sort,x0=e.clientX,y0=e.clientY;let on=false,ghost,line,auto=0,lastX=x0,target=null;
+  const ths=()=>[...$('#thead').children];
+  const mark=v=>{const i=COLS.findIndex(c=>c.k===k)+1;document.querySelectorAll(`#tbl tr>*:nth-child(${i})`).forEach(c=>c.classList.toggle('coldrag',v))};
+  const findTarget=x=>{const list=ths();let idx=list.length;for(let i=1;i<list.length;i++){const r=list[i].getBoundingClientRect();if(x<r.left+r.width/2){idx=i;break}}return Math.max(1,idx)};
+  const showLine=()=>{const list=ths(),w=wrap.getBoundingClientRect(),t=$('#tbl').getBoundingClientRect();
+    const x=target<list.length?list[target].getBoundingClientRect().left:list[list.length-1].getBoundingClientRect().right;
+    line.style.cssText=`left:${Math.min(w.right-2,Math.max(w.left,x-1))}px;top:${t.top}px;height:${Math.min(t.height,innerHeight-t.top)}px`};
+  const start=()=>{on=true;mark(true);document.body.classList.add('coldragging');
+    ghost=document.createElement('div');ghost.className='colghost';ghost.textContent=th.firstChild.textContent;document.body.append(ghost);
+    line=document.createElement('div');line.className='coldrop';document.body.append(line);auto=requestAnimationFrame(edge)};
+  const edge=()=>{const w=wrap.getBoundingClientRect(),d=lastX<w.left+60?-12:lastX>w.right-60?12:0;if(d){wrap.scrollLeft+=d;target=findTarget(lastX);showLine()}auto=requestAnimationFrame(edge)};
+  const mv=ev=>{lastX=ev.clientX;if(!on){if(Math.abs(ev.clientX-x0)<6)return;start()}
+    ghost.style.transform=`translate(${ev.clientX+12}px,${y0-14}px)`;target=findTarget(ev.clientX);showLine()};
+  const up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);removeEventListener('pointercancel',up);cancelAnimationFrame(auto);
+    if(!on)return;noSortUntil=Date.now()+350;mark(false);ghost.remove();line.remove();document.body.classList.remove('coldragging');
+    const from=COLS.findIndex(c=>c.k===k);let to=target;if(to>from)to--;
+    if(to!==from){const [c]=COLS.splice(from,1);COLS.splice(to,0,c);saveColOrder();render();
+      requestAnimationFrame(()=>{const i=COLS.findIndex(c=>c.k===k)+1;document.querySelectorAll(`#tbl tr>*:nth-child(${i})`).forEach(c=>{c.classList.add('coldropped');setTimeout(()=>c.classList.remove('coldropped'),900)})})}};
+  addEventListener('pointermove',mv);addEventListener('pointerup',up);addEventListener('pointercancel',up);
+});
 $('#thead').addEventListener('dblclick',e=>{if(!e.target.closest('.colgrip'))return;colW=null;localStorage.removeItem('tracker-colw');applyColW();toast('Column widths reset')});
 $('#thead').onclick=e=>{const th=e.target.closest('th');if(!th||e.target.closest('.colgrip')||Date.now()<noSortUntil)return;const k=th.dataset.sort;if(sortKey===k){if(sortDir===1)sortDir=-1;else{sortKey='manual';sortDir=1;toast('Back to your own order')}}else{sortKey=k;sortDir=1}saveSort();render()};
 $('#fchips').onclick=e=>{const b=e.target.closest('.fchip');if(!b)return;statusFilter.has(b.dataset.k)?statusFilter.delete(b.dataset.k):statusFilter.add(b.dataset.k);render()};
@@ -908,8 +946,8 @@ const title=$('#title');title.textContent=localStorage.getItem('tracker-title')|
 title.addEventListener('input',()=>{localStorage.setItem('tracker-title',title.textContent.trim());scheduleSync();document.title=title.textContent.trim()||'Projects'});
 title.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();title.blur()}});
 $('#moreBtn').onclick=e=>{const m=popup(e.currentTarget);
-  m.innerHTML=`<button data-a="sync">☁︎ GitHub sync…</button><button data-a="export">⬇︎ Export backup (.json)</button><button data-a="import">⬆︎ Import backup</button>${live().some(isBlank)?`<button data-a="clean">🧹 Remove empty projects (${live().filter(isBlank).length})</button>`:''}<button data-a="trash">🗑 Trash (${trashed().length})</button>`;
-  m.onclick=ev=>{const b=ev.target.closest('button');if(!b)return;closeMenu();const a=b.dataset.a;a==='sync'?openSyncDialog():a==='export'?exportData():a==='clean'?deleteBlank():a==='trash'?openTrash():$('#importIn').click()};m._place()};
+  m.innerHTML=`<button data-a="sync">☁︎ GitHub sync…</button><button data-a="export">⬇︎ Export backup (.json)</button><button data-a="import">⬆︎ Import backup</button><button data-a="cols">↺ Reset column layout</button>${live().some(isBlank)?`<button data-a="clean">🧹 Remove empty projects (${live().filter(isBlank).length})</button>`:''}<button data-a="trash">🗑 Trash (${trashed().length})</button>`;
+  m.onclick=ev=>{const b=ev.target.closest('button');if(!b)return;closeMenu();const a=b.dataset.a;a==='sync'?openSyncDialog():a==='export'?exportData():a==='cols'?resetCols():a==='clean'?deleteBlank():a==='trash'?openTrash():$('#importIn').click()};m._place()};
 
 const toDataURL=b=>new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(b)});
 async function exportData(){
