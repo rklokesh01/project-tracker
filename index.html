@@ -541,7 +541,8 @@ function hScroll(wrap,bar,th,table){
   new ResizeObserver(sync).observe(wrap);new MutationObserver(()=>requestAnimationFrame(sync)).observe(table,{childList:true,subtree:true,attributes:true,attributeFilter:['style','class']});
   // Vertical wheel → horizontal scroll, on both the bar and the table.
   const wheel=(e,always)=>{if(e.ctrlKey||Math.abs(e.deltaX)>Math.abs(e.deltaY))return;const max=wrap.scrollWidth-wrap.clientWidth;if(max<=1)return;
-    const d=e.deltaMode===1?e.deltaY*16:e.deltaMode===2?e.deltaY*wrap.clientWidth:e.deltaY,base=target??wrap.scrollLeft,next=Math.max(0,Math.min(max,base+d));
+    // Reversed: wheel down moves the table left, wheel up moves it right.
+    const d=-(e.deltaMode===1?e.deltaY*16:e.deltaMode===2?e.deltaY*wrap.clientWidth:e.deltaY),base=target??wrap.scrollLeft,next=Math.max(0,Math.min(max,base+d));
     if(!always&&next===base)return;
     e.preventDefault();glide(next)};
   bar.addEventListener('wheel',e=>wheel(e,true),{passive:false});
