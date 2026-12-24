@@ -137,6 +137,16 @@ input.date.overdue{color:#b3261e;font-weight:500}
 .prog .b i{display:block;height:100%;background:#2fa35a;border-radius:9px}
 .muted{color:var(--muted);font-size:12.5px;white-space:nowrap}
 .empty-row td{padding:40px;text-align:center;color:var(--muted);cursor:default}
+.empty-row.sub td{padding:18px;font-size:13px}
+#addRow[hidden]{display:none}
+tr.addtr td{padding:0;cursor:default}tr.addtr:hover td,tr.secgap:hover td,tr.sectitle:hover td,tr.sechead:hover th{background:none}
+tr.addtr .addrow{border-bottom:0}
+tr.secgap td{height:40px;padding:0;border-bottom:0;border-top:1px solid var(--line);cursor:default}
+tr.sectitle td{padding:4px 10px 10px;border-bottom:0;font-size:15px;font-weight:650;cursor:default;white-space:nowrap}
+tr.sectitle .st{position:sticky;left:10px}
+tr.sectitle small{font-size:12.5px;color:var(--muted);font-weight:500;margin-left:8px}
+tr.sechead th{cursor:default;border-top:1px solid var(--line)}
+tr.secgap,tr.sectitle,tr.sechead{cursor:default}
 .mrrw{display:flex;align-items:center;gap:4px}.mrrw input.cell{width:90px;min-width:0;flex:none}.per{color:var(--muted);font-size:12px;white-space:nowrap}
 .c-mrr{min-width:120px}.mrrcell{display:flex;align-items:center;gap:2px}.mrrcell .cur{color:var(--muted)}
 .mrrcell input{min-width:0;width:100%;font-variant-numeric:tabular-nums}
@@ -305,7 +315,7 @@ tr:has(.rowdel.armed) .openhint{opacity:0}
       <thead><tr id="thead"></tr></thead>
       <tbody id="tbody"></tbody>
     </table>
-    <button class="addrow" id="addRow">+ New</button>
+    <button class="addrow" id="addRow" hidden>+ New</button>
   </div>
   <div class="hbar" id="hbar" hidden><div class="hthumb" id="hthumb"></div></div>
   <button class="trashlink" id="trashLink" hidden></button>
@@ -471,13 +481,23 @@ function rowHTML(p){
     due:`<td><input type="date" class="cell date ${od?'overdue':''}" data-f="due" value="${esc(p.due)}"></td>`,
     progress:`<td>${pr.total?`<div class="prog"><div class="b"><i style="width:${Math.round(pr.done/pr.total*100)}%"></i></div>${pr.done}/${pr.total}</div>`:'<span class="ph">—</span>'}</td>`,
     updated:`<td class="muted">${ago(p.updated)}</td>`};
-  return `<tr data-id="${p.id}">${COLS.map(c=>cell[c.k]).join('')}</tr>`;
+  return `<tr data-id="${p.id}" data-g="${p.status==='launched'?'l':'a'}">${COLS.map(c=>cell[c.k]).join('')}</tr>`;
 }
 function render(){queueMicrotask(()=>{try{renderAnalytics()}catch(e){console.error(e)}});
   $('#thead').innerHTML=COLS.map(c=>`<th data-sort="${c.k}"${c.k==='name'?'':' class="movable" title="Click to sort · drag to move"'}>${c.l}${sortKey===c.k?`<span class="arr">${sortDir>0?'▲':'▼'}</span>`:''}<span class="colgrip" data-k="${c.k}" title="Drag to resize · double-click to reset"></span></th>`).join('');
   applyColW();
   const list=filtered();
-  $('#tbody').innerHTML=list.length?list.map(rowHTML).join(''):`<tr class="empty-row"><td colspan="${COLS.length}">${live().length?'No projects match these filters. <button class="clearf" data-clear>Clear filters</button>':'No projects yet — click “+ New project” to add your first one.'}</td></tr>`;
+  // Launched projects get their own section below, so ideas & work-in-progress aren't mixed with live products.
+  const N=COLS.length,act=list.filter(p=>p.status!=='launched'),lau=list.filter(p=>p.status==='launched');
+  let h='';
+  if(!list.length)h=`<tr class="empty-row"><td colspan="${N}">${live().length?'No projects match these filters. <button class="clearf" data-clear>Clear filters</button>':'No projects yet — click “+ New project” to add your first one.'}</td></tr>`;
+  else{
+    const filt=statusFilter.size||tagFilter||$('#search').value.trim(),onlyL=!act.length&&filt;   // filtering to launched only: skip the empty top section
+    if(!onlyL){h+=act.length?act.map(rowHTML).join(''):`<tr class="empty-row sub"><td colspan="${N}">Nothing in progress.</td></tr>`;
+      h+=`<tr class="addtr"><td colspan="${N}"><button class="addrow" data-new>+ New</button></td></tr>`}
+    if(lau.length)h+=`${onlyL?'':`<tr class="secgap"><td colspan="${N}"></td></tr>`}<tr class="sectitle"><td colspan="${N}"><span class="st">🚀 Launched <small>${lau.length} product${lau.length>1?'s':''} live</small></span></td></tr><tr class="sechead">${COLS.map(c=>`<th>${c.l}</th>`).join('')}</tr>`+lau.map(rowHTML).join('');
+  }
+  $('#tbody').innerHTML=h;
   const L=live(),counts=STATUS.map(s=>[s,L.filter(p=>p.status===s.k).length]).filter(x=>x[1]&&['building','planned'].includes(x[0].k));
   $('#sub').textContent=`${L.length} project${L.length===1?'':'s'}`+counts.map(([s,n])=>` · ${n} ${s.l.toLowerCase()}`).join('');
   $('#fchips').innerHTML=STATUS.map(s=>`<button class="fchip ${statusFilter.has(s.k)?'on':''}" data-k="${s.k}">${s.l}</button>`).join('');
@@ -634,10 +654,10 @@ $('#tbody').addEventListener('pointerdown',e=>{
   const flip=fn=>{const rows=[...tb.querySelectorAll('tr[data-id]')].filter(r=>r!==tr),top=new Map(rows.map(r=>[r,r.getBoundingClientRect().top]));fn();
     rows.forEach(r=>{const d=top.get(r)-r.getBoundingClientRect().top;if(!d)return;r.style.transition='none';r.style.transform=`translateY(${d}px)`;
       requestAnimationFrame(()=>{r.style.transition='transform .18s cubic-bezier(.2,.8,.2,1)';r.style.transform=''})})};
-  const place=y=>{const rows=[...tb.querySelectorAll('tr[data-id]')].filter(r=>r!==tr);
+  const place=y=>{const rows=[...tb.querySelectorAll('tr[data-id]')].filter(r=>r!==tr&&r.dataset.g===tr.dataset.g);
     const after=rows.find(r=>{const b=r.getBoundingClientRect();return y<b.top+b.height/2});
-    if(after?tr.nextElementSibling===after:tb.lastElementChild===tr)return;
-    flip(()=>after?tb.insertBefore(tr,after):tb.append(tr));buzz(4)};
+    const last=rows[rows.length-1];if(after?tr.nextElementSibling===after:(!last||last.nextElementSibling===tr))return;
+    flip(()=>after?tb.insertBefore(tr,after):last.after(tr));buzz(4)};
   const paint=()=>{raf=0;ghost.style.transform=`translateY(${lastY-off}px)`};
   const start=()=>{on=true;buzz(12);
     const r=tr.getBoundingClientRect(),w=wrap.getBoundingClientRect();off=y0-r.top;
@@ -649,18 +669,19 @@ $('#tbody').addEventListener('pointerdown',e=>{
     tr.classList.add('ph');document.body.classList.add('rowdrag');requestAnimationFrame(()=>ghost.classList.add('up'));auto=requestAnimationFrame(edge)};
   const edge=()=>{const d=lastY<80?-Math.ceil((80-lastY)/6):lastY>innerHeight-80?Math.ceil((lastY-innerHeight+80)/6):0;if(d){scrollBy(0,d);place(lastY)}auto=requestAnimationFrame(edge)};
   const mv=ev=>{lastY=ev.clientY;if(!on){if(Math.abs(ev.clientY-y0)<4)return;start()}if(!raf)raf=requestAnimationFrame(paint);place(ev.clientY)};
-  const end=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',end);removeEventListener('pointercancel',end);removeEventListener('keydown',esc);cancelAnimationFrame(auto);cancelAnimationFrame(raf);
-    if(!on)return;noOpenUntil=Date.now()+400;buzz(8);
+  const end=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',end);removeEventListener('pointercancel',end);removeEventListener('keydown',esc,true);cancelAnimationFrame(auto);cancelAnimationFrame(raf);
+    if(!on)return;on=false;noOpenUntil=Date.now()+400;buzz(8);
     const t=tr.getBoundingClientRect().top;ghost.classList.remove('up');ghost.classList.add('settle');ghost.style.transform=`translateY(${t}px)`;
     setTimeout(()=>{ghost.remove();document.body.classList.remove('rowdrag');
       const vis=[...tb.querySelectorAll('tr[data-id]')].map(r=>r.dataset.id),vset=new Set(vis);let i=0;
       const ids=sortList(live()).map(p=>vset.has(p.id)?vis[i++]:p.id);
       setOrder({ids,ts:Date.now()});sortKey='manual';sortDir=1;saveSort();render();scheduleSync();
       const nr=tb.querySelector(`tr[data-id="${tr.dataset.id}"]`);if(nr){nr.classList.add('justdropped');setTimeout(()=>nr.classList.remove('justdropped'),900)}},190)};
-  const esc=ev=>{if(ev.key==='Escape'&&on){ev.preventDefault();ev.stopPropagation();ghost.remove();on=false;end();document.body.classList.remove('rowdrag');render()}};
+  const esc=ev=>{if(ev.key==='Escape'&&on){ev.preventDefault();ev.stopPropagation();ghost.remove();on=false;end();tr.classList.remove('ph');document.body.classList.remove('rowdrag');render()}};
   addEventListener('pointermove',mv);addEventListener('pointerup',end);addEventListener('pointercancel',end);addEventListener('keydown',esc,true);
 });
 $('#tbody').addEventListener('click',e=>{
+  if(e.target.closest('[data-new]'))return newProject();
   if(Date.now()<noOpenUntil)return;
   const tr=e.target.closest('tr[data-id]');if(!tr)return;const p=byId(tr.dataset.id);
   if(e.target.closest('input,a'))return;
