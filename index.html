@@ -138,6 +138,10 @@ input.date.overdue{color:#b3261e;font-weight:500}
 .muted{color:var(--muted);font-size:12.5px;white-space:nowrap}
 .empty-row td{padding:40px;text-align:center;color:var(--muted);cursor:default}
 .empty-row.sub td{padding:18px;font-size:13px}
+.launchsec{margin-top:40px}.launchsec[hidden]{display:none}.launchsec.alone{margin-top:8px}
+#wrapA[hidden]{display:none}
+.ltitle{font-size:15px;font-weight:650;padding:0 10px 10px}.ltitle small{font-size:12.5px;color:var(--muted);font-weight:500;margin-left:8px}
+#theadL th{cursor:pointer}
 #addRow[hidden]{display:none}
 tr.addtr td{padding:0;cursor:default}tr.addtr:hover td,tr.secgap:hover td,tr.sectitle:hover td,tr.sechead:hover th{background:none}
 tr.addtr .addrow{border-bottom:0}
@@ -310,7 +314,8 @@ tr:has(.rowdel.armed) .openhint{opacity:0}
     <button class="btn" id="moreBtn">•••</button>
     <button class="btn primary" id="newBtn">+ New project</button>
   </div>
-  <div class="tablewrap">
+  <div id="tables">
+  <div class="tablewrap" id="wrapA">
     <table id="tbl"><colgroup id="cols"></colgroup>
       <thead><tr id="thead"></tr></thead>
       <tbody id="tbody"></tbody>
@@ -318,6 +323,14 @@ tr:has(.rowdel.armed) .openhint{opacity:0}
     <button class="addrow" id="addRow" hidden>+ New</button>
   </div>
   <div class="hbar" id="hbar" hidden><div class="hthumb" id="hthumb"></div></div>
+  <section class="launchsec" id="launchSec" hidden>
+    <div class="ltitle">🚀 Launched <small id="launchCount"></small></div>
+    <div class="tablewrap" id="wrapL">
+      <table id="tblL"><colgroup id="colsL"></colgroup><thead><tr id="theadL"></tr></thead><tbody id="tbodyL"></tbody></table>
+    </div>
+    <div class="hbar" id="hbarL" hidden><div class="hthumb" id="hthumbL"></div></div>
+  </section>
+  </div>
   <button class="trashlink" id="trashLink" hidden></button>
   <section class="an anwrap" id="anSec">
     <div class="anhead"><button id="anBtn" aria-expanded="false" aria-controls="anBody"><span class="chev">▸</span> 📊 Analytics &amp; performance</button><span class="spacer"></span><span class="anusd" hidden>All amounts in USD</span></div>
@@ -489,15 +502,16 @@ function render(){queueMicrotask(()=>{try{renderAnalytics()}catch(e){console.err
   const list=filtered();
   // Launched projects get their own section below, so ideas & work-in-progress aren't mixed with live products.
   const N=COLS.length,act=list.filter(p=>p.status!=='launched'),lau=list.filter(p=>p.status==='launched');
+  const filt=statusFilter.size||tagFilter||$('#search').value.trim(),onlyL=!act.length&&lau.length&&filt;   // filtering to launched only: hide the empty top table
   let h='';
   if(!list.length)h=`<tr class="empty-row"><td colspan="${N}">${live().length?'No projects match these filters. <button class="clearf" data-clear>Clear filters</button>':'No projects yet — click “+ New project” to add your first one.'}</td></tr>`;
-  else{
-    const filt=statusFilter.size||tagFilter||$('#search').value.trim(),onlyL=!act.length&&filt;   // filtering to launched only: skip the empty top section
-    if(!onlyL){h+=act.length?act.map(rowHTML).join(''):`<tr class="empty-row sub"><td colspan="${N}">Nothing in progress.</td></tr>`;
-      h+=`<tr class="addtr"><td colspan="${N}"><button class="addrow" data-new>+ New</button></td></tr>`}
-    if(lau.length)h+=`${onlyL?'':`<tr class="secgap"><td colspan="${N}"></td></tr>`}<tr class="sectitle"><td colspan="${N}"><span class="st">🚀 Launched <small>${lau.length} product${lau.length>1?'s':''} live</small></span></td></tr><tr class="sechead">${COLS.map(c=>`<th>${c.l}</th>`).join('')}</tr>`+lau.map(rowHTML).join('');
-  }
-  $('#tbody').innerHTML=h;
+  else h=(act.length?act.map(rowHTML).join(''):`<tr class="empty-row sub"><td colspan="${N}">Nothing in progress.</td></tr>`)+`<tr class="addtr"><td colspan="${N}"><button class="addrow" data-new>+ New</button></td></tr>`;
+  $('#tbody').innerHTML=h;$('#wrapA').hidden=!!onlyL;if(onlyL)$('#hbar').hidden=true;
+  // Launched products: their own table (same columns, widths and order) with its own scroller.
+  $('#launchSec').hidden=!lau.length;$('#launchSec').classList.toggle('alone',!!onlyL);
+  $('#launchCount').textContent=lau.length?`${lau.length} product${lau.length>1?'s':''} live`:'';
+  $('#theadL').innerHTML=COLS.map(c=>`<th data-sort="${c.k}">${c.l}${sortKey===c.k?`<span class="arr">${sortDir>0?'▲':'▼'}</span>`:''}</th>`).join('');
+  $('#tbodyL').innerHTML=lau.map(rowHTML).join('');
   const L=live(),counts=STATUS.map(s=>[s,L.filter(p=>p.status===s.k).length]).filter(x=>x[1]&&['building','planned'].includes(x[0].k));
   $('#sub').textContent=`${L.length} project${L.length===1?'':'s'}`+counts.map(([s,n])=>` · ${n} ${s.l.toLowerCase()}`).join('');
   $('#fchips').innerHTML=STATUS.map(s=>`<button class="fchip ${statusFilter.has(s.k)?'on':''}" data-k="${s.k}">${s.l}</button>`).join('');
@@ -510,10 +524,9 @@ function render(){queueMicrotask(()=>{try{renderAnalytics()}catch(e){console.err
 }
 const byId=id=>projects.find(p=>p.id===id);
 
-/* ---------- custom horizontal scrollbar ---------- */
-{
-  const wrap=document.querySelector('.tablewrap'),bar=$('#hbar'),th=$('#hthumb');
-  const sync=()=>{const max=wrap.scrollWidth-wrap.clientWidth;bar.hidden=max<=1;if(max<=1)return;
+/* ---------- custom horizontal scrollbars (one per table) ---------- */
+function hScroll(wrap,bar,th,table){
+  const sync=()=>{const max=wrap.scrollWidth-wrap.clientWidth;bar.hidden=max<=1||wrap.hidden||!!wrap.closest('[hidden]');if(bar.hidden)return;
     const W=bar.clientWidth-6,tw=Math.max(80,W*wrap.clientWidth/wrap.scrollWidth);th.style.width=tw+'px';
     th.style.transform=`translateX(${(W-tw)*wrap.scrollLeft/max}px)`};
   let sq=0;wrap.addEventListener('scroll',()=>{if(!sq)sq=requestAnimationFrame(()=>{sq=0;sync()})},{passive:true});
@@ -525,7 +538,7 @@ const byId=id=>projects.find(p=>p.id===id);
     let d=diff*0.2;if(Math.abs(d)<1)d=Math.sign(diff)*Math.min(1,Math.abs(diff));
     wrap.scrollLeft=cur+d;if(Math.abs(wrap.scrollLeft-cur)<0.1&&Math.abs(diff)<2){stop();return}raf=requestAnimationFrame(step)};
   const glide=to=>{target=to;if(!raf)raf=requestAnimationFrame(step)};addEventListener('resize',sync);
-  new ResizeObserver(sync).observe(wrap);new MutationObserver(()=>requestAnimationFrame(sync)).observe($('#tbl'),{childList:true,subtree:true,attributes:true,attributeFilter:['style','class']});
+  new ResizeObserver(sync).observe(wrap);new MutationObserver(()=>requestAnimationFrame(sync)).observe(table,{childList:true,subtree:true,attributes:true,attributeFilter:['style','class']});
   // Vertical wheel → horizontal scroll, on both the bar and the table.
   const wheel=(e,always)=>{if(e.ctrlKey||Math.abs(e.deltaX)>Math.abs(e.deltaY))return;const max=wrap.scrollWidth-wrap.clientWidth;if(max<=1)return;
     const d=e.deltaMode===1?e.deltaY*16:e.deltaMode===2?e.deltaY*wrap.clientWidth:e.deltaY,base=target??wrap.scrollLeft,next=Math.max(0,Math.min(max,base+d));
@@ -544,6 +557,7 @@ const byId=id=>projects.find(p=>p.id===id);
     const max=wrap.scrollWidth-wrap.clientWidth;glide(Math.max(0,Math.min(max,((e.clientX-r.left-3-th.offsetWidth/2)/(bar.clientWidth-6-th.offsetWidth))*max)))});
   requestAnimationFrame(sync);
 }
+hScroll($('#wrapA'),$('#hbar'),$('#hthumb'),$('#tbl'));hScroll($('#wrapL'),$('#hbarL'),$('#hthumbL'),$('#tblL'));
 
 /* ---------- analytics & performance ---------- */
 const ym=(d=new Date())=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;
@@ -601,10 +615,12 @@ $('#anBody').addEventListener('click',e=>{const o=e.target.closest('[data-open]'
 
 /* ---------- resizable columns (widths saved in this browser) ---------- */
 let colW=(()=>{try{return JSON.parse(localStorage.getItem('tracker-colw')||'null')}catch{return null}})(),noSortUntil=0;
-function applyColW(){const t=$('#tbl');
-  if(!colW){t.classList.remove('fixed');t.style.width='';$('#cols').innerHTML='';return}
-  t.classList.add('fixed');const dw={name:300,tags:210,rev:200,mrr:130,next:200};$('#cols').innerHTML=COLS.map(c=>`<col style="width:${colW[c.k]||dw[c.k]||120}px">`).join('');
-  t.style.width=COLS.reduce((a,c)=>a+(colW[c.k]||dw[c.k]||120),0)+'px'}
+function applyColW(){
+  const dw={name:300,tags:210,rev:200,mrr:130,next:200};
+  [['#tbl','#cols'],['#tblL','#colsL']].forEach(([tb,cg])=>{const t=$(tb);
+    if(!colW){t.classList.remove('fixed');t.style.width='';$(cg).innerHTML='';return}
+    t.classList.add('fixed');$(cg).innerHTML=COLS.map(c=>`<col style="width:${colW[c.k]||dw[c.k]||120}px">`).join('');
+    t.style.width=COLS.reduce((a,c)=>a+(colW[c.k]||dw[c.k]||120),0)+'px'})}
 $('#thead').addEventListener('pointerdown',e=>{const g=e.target.closest('.colgrip');if(!g)return;e.preventDefault();e.stopPropagation();
   // Measure any column without a saved width (e.g. a column added after widths were saved).
   colW=colW||{};[...$('#thead').children].forEach((th,i)=>{if(!(colW[COLS[i].k]>0))colW[COLS[i].k]=Math.ceil(th.getBoundingClientRect().width)+1})
@@ -616,9 +632,9 @@ $('#thead').addEventListener('pointerdown',e=>{const g=e.target.closest('.colgri
 /* ---------- drag column headers to reorder ---------- */
 $('#thead').addEventListener('pointerdown',e=>{
   const th=e.target.closest('th.movable');if(!th||e.target.closest('.colgrip')||e.button!==0)return;
-  const wrap=document.querySelector('.tablewrap'),k=th.dataset.sort,x0=e.clientX,y0=e.clientY;let on=false,ghost,line,auto=0,lastX=x0,target=null;
+  const wrap=$('#wrapA'),k=th.dataset.sort,x0=e.clientX,y0=e.clientY;let on=false,ghost,line,auto=0,lastX=x0,target=null;
   const ths=()=>[...$('#thead').children];
-  const mark=v=>{const i=COLS.findIndex(c=>c.k===k)+1;document.querySelectorAll(`#tbl tr>*:nth-child(${i})`).forEach(c=>c.classList.toggle('coldrag',v))};
+  const mark=v=>{const i=COLS.findIndex(c=>c.k===k)+1;document.querySelectorAll(`#tbl tr>*:nth-child(${i}),#tblL tr>*:nth-child(${i})`).forEach(c=>c.classList.toggle('coldrag',v))};
   const findTarget=x=>{const list=ths();let idx=list.length;for(let i=1;i<list.length;i++){const r=list[i].getBoundingClientRect();if(x<r.left+r.width/2){idx=i;break}}return Math.max(1,idx)};
   const showLine=()=>{const list=ths(),w=wrap.getBoundingClientRect(),t=$('#tbl').getBoundingClientRect();
     const x=target<list.length?list[target].getBoundingClientRect().left:list[list.length-1].getBoundingClientRect().right;
@@ -633,10 +649,11 @@ $('#thead').addEventListener('pointerdown',e=>{
     if(!on)return;noSortUntil=Date.now()+350;mark(false);ghost.remove();line.remove();document.body.classList.remove('coldragging');
     const from=COLS.findIndex(c=>c.k===k);let to=target;if(to>from)to--;
     if(to!==from){const [c]=COLS.splice(from,1);COLS.splice(to,0,c);saveColOrder();render();
-      requestAnimationFrame(()=>{const i=COLS.findIndex(c=>c.k===k)+1;document.querySelectorAll(`#tbl tr>*:nth-child(${i})`).forEach(c=>{c.classList.add('coldropped');setTimeout(()=>c.classList.remove('coldropped'),900)})})}};
+      requestAnimationFrame(()=>{const i=COLS.findIndex(c=>c.k===k)+1;document.querySelectorAll(`#tbl tr>*:nth-child(${i}),#tblL tr>*:nth-child(${i})`).forEach(c=>{c.classList.add('coldropped');setTimeout(()=>c.classList.remove('coldropped'),900)})})}};
   addEventListener('pointermove',mv);addEventListener('pointerup',up);addEventListener('pointercancel',up);
 });
 $('#thead').addEventListener('dblclick',e=>{if(!e.target.closest('.colgrip'))return;colW=null;localStorage.removeItem('tracker-colw');applyColW();toast('Column widths reset')});
+$('#theadL').onclick=e=>$('#thead').onclick(e);
 $('#thead').onclick=e=>{const th=e.target.closest('th');if(!th||e.target.closest('.colgrip')||Date.now()<noSortUntil)return;const k=th.dataset.sort;if(sortKey===k){if(sortDir===1)sortDir=-1;else{sortKey='manual';sortDir=1;toast('Back to your own order')}}else{sortKey=k;sortDir=1}saveSort();render()};
 $('#fchips').onclick=e=>{const b=e.target.closest('.fchip');if(!b)return;statusFilter.has(b.dataset.k)?statusFilter.delete(b.dataset.k):statusFilter.add(b.dataset.k);render()};
 $('#tagsel').onchange=e=>{tagFilter=e.target.value;render()};
@@ -647,9 +664,9 @@ document.addEventListener('click',e=>{if(e.target.closest('[data-clear]'))clearF
 /* ---------- drag rows to reorder (lift, floating card, sliding rows, settle) ---------- */
 let noOpenUntil=0;
 const buzz=ms=>{try{navigator.vibrate&&navigator.vibrate(ms)}catch{}};
-$('#tbody').addEventListener('pointerdown',e=>{
+$('#tables').addEventListener('pointerdown',e=>{
   const ic=e.target.closest('.pname .ic');if(!ic||e.button!==0)return;e.preventDefault();
-  const tr=ic.closest('tr'),tb=$('#tbody'),wrap=document.querySelector('.tablewrap'),y0=e.clientY;
+  const tr=ic.closest('tr'),tb=tr.closest('tbody'),wrap=tr.closest('.tablewrap'),y0=e.clientY;
   let on=false,auto=0,lastY=y0,ghost,inner,off=0,raf=0;
   const flip=fn=>{const rows=[...tb.querySelectorAll('tr[data-id]')].filter(r=>r!==tr),top=new Map(rows.map(r=>[r,r.getBoundingClientRect().top]));fn();
     rows.forEach(r=>{const d=top.get(r)-r.getBoundingClientRect().top;if(!d)return;r.style.transition='none';r.style.transform=`translateY(${d}px)`;
@@ -662,7 +679,7 @@ $('#tbody').addEventListener('pointerdown',e=>{
   const start=()=>{on=true;buzz(12);
     const r=tr.getBoundingClientRect(),w=wrap.getBoundingClientRect();off=y0-r.top;
     ghost=document.createElement('div');ghost.className='rowghost';ghost.style.cssText=`left:${w.left}px;width:${w.width}px;height:${r.height}px;transform:translateY(${r.top}px)`;
-    inner=document.createElement('table');inner.style.cssText=`width:${$('#tbl').getBoundingClientRect().width}px;table-layout:fixed;transform:translateX(${-wrap.scrollLeft}px)`;
+    inner=document.createElement('table');inner.style.cssText=`width:${tr.closest('table').getBoundingClientRect().width}px;table-layout:fixed;transform:translateX(${-wrap.scrollLeft}px)`;
     const cl=tr.cloneNode(true);[...tr.children].forEach((td,k)=>cl.children[k].style.width=td.getBoundingClientRect().width+'px');
     cl.querySelectorAll('input').forEach((x,k)=>x.value=tr.querySelectorAll('input')[k].value);
     inner.append(cl);const card=document.createElement('div');card.className='rowcard';card.append(inner);ghost.append(card);document.body.append(ghost);
@@ -680,7 +697,7 @@ $('#tbody').addEventListener('pointerdown',e=>{
   const esc=ev=>{if(ev.key==='Escape'&&on){ev.preventDefault();ev.stopPropagation();ghost.remove();on=false;end();tr.classList.remove('ph');document.body.classList.remove('rowdrag');render()}};
   addEventListener('pointermove',mv);addEventListener('pointerup',end);addEventListener('pointercancel',end);addEventListener('keydown',esc,true);
 });
-$('#tbody').addEventListener('click',e=>{
+$('#tables').addEventListener('click',e=>{
   if(e.target.closest('[data-new]'))return newProject();
   if(Date.now()<noOpenUntil)return;
   const tr=e.target.closest('tr[data-id]');if(!tr)return;const p=byId(tr.dataset.id);
@@ -691,10 +708,10 @@ $('#tbody').addEventListener('click',e=>{
   openProject(p.id);
 });
 function setMrr(p,raw){clearTimeout(setMrr.t);setMrr.t=setTimeout(()=>{if(anIsOpen)renderAnalytics()},400);const v=Math.max(0,parseFloat(raw)||0);p.mrr=v;p.revLog={...(p.revLog||{}),[ym()]:v};saveSoon(p)}
-$('#tbody').addEventListener('input',e=>{const f=e.target.dataset.f;if(!f)return;const p=byId(e.target.closest('tr').dataset.id);if(f==='mrr')return setMrr(p,e.target.value);p[f]=e.target.value;saveSoon(p)});
-$('#tbody').addEventListener('change',e=>{if(e.target.dataset.f==='due')render()});
+$('#tables').addEventListener('input',e=>{const f=e.target.dataset.f;if(!f)return;const p=byId(e.target.closest('tr').dataset.id);if(f==='mrr')return setMrr(p,e.target.value);p[f]=e.target.value;saveSoon(p)});
+$('#tables').addEventListener('change',e=>{if(e.target.dataset.f==='due')render()});
 document.addEventListener('click',e=>{const d=e.target.closest('input.date');if(d&&d.showPicker)try{d.showPicker()}catch{}});
-$('#tbody').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('input.cell'))e.target.blur()});
+$('#tables').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('input.cell'))e.target.blur()});
 
 /* ---------- popups ---------- */
 let menuEl=null;
