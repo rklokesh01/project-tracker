@@ -255,8 +255,8 @@ tr.secgap,tr.sectitle,tr.sechead{cursor:default}
 .bdg.up{background:#dcf5d6;color:#1e7d2c}.bdg.down{background:#fde4e2;color:#b3261e}
 .spark{position:absolute;right:16px;top:16px;display:flex;align-items:flex-end;gap:3px;height:28px;width:64px}
 .spark i{flex:1;border-radius:3px 3px 1px 1px;background:#7ccf5a}.spark i.z{background:#e7ebe2}
-.ag2{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:12px;margin-bottom:12px}
-.ag3{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:12px}
+.ag2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:12px;margin-bottom:12px}
+.ag3{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
 .ac .ach{margin-bottom:14px}
 .hm{display:grid;gap:6px;align-items:center}
 .hm .hl{font-size:11.5px;color:var(--muted);text-align:center}
@@ -264,7 +264,7 @@ tr.secgap,tr.sectitle,tr.sechead{cursor:default}
 .hm .hn{font-size:13px;padding-left:8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer}.hm .hn:hover{text-decoration:underline}
 .h0{background:#eef1ea}.h1{background:#d3efc6}.h2{background:#a6dc8c}.h3{background:#6cc254}.h4{background:#2e9e3e}
 .hleg{display:flex;align-items:center;gap:5px;margin-top:14px;font-size:11.5px;color:var(--muted)}.hleg i{width:18px;height:10px;border-radius:3px}
-.gc{text-align:center}
+.gc{text-align:center;display:flex;flex-direction:column}.gwrap{margin:auto 0}
 .gauge{width:100%;max-width:280px;display:block;margin:0 auto}.gauge .gl{font-size:10px;fill:#9a9a95}
 .gnum{font-size:44px;font-weight:700;letter-spacing:-.03em;margin-top:-54px;line-height:1}.gnum small{font-size:16px;color:var(--muted);font-weight:500}
 .gzone{font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#2e9e3e;margin-top:6px}
@@ -682,14 +682,6 @@ function renderAnalytics(){
   const badge=(v,suf='')=>v===null||v===undefined?'':`<span class="bdg ${v>0?'up':v<0?'down':''}">${v>0?'↗':v<0?'↘':''} ${v>0?'+':''}${v}${suf}</span>`;
   const full=v=>'$'+Math.round(v).toLocaleString('en-US');
   const spark=(()=>{const mx=Math.max(1,...revBy.map(r=>r.v));return `<span class="spark">${revBy.map(r=>`<i style="height:${Math.max(8,r.v/mx*100)}%" class="${r.v?'':'z'}" data-tip="${r.l}: ${full(r.v)}"></i>`).join('')}</span>`})();
-  // heatmap: most active projects × last 5 weeks (active days per week)
-  const hp=[...inWorks,...launched].map(p=>({p,a:activeDays(p,0,35)})).filter(x=>x.a>0).sort((a,b)=>b.a-a.a).slice(0,6);
-  const wk=[4,3,2,1,0].map(w=>({w,l:w===0?'This wk':`${w}w ago`}));
-  const lvl=n=>n===0?0:n===1?1:n<=3?2:n<=5?3:4;
-  const heat=hp.length?`<div class="hm" style="grid-template-columns:repeat(5,minmax(0,1fr)) minmax(0,1.5fr)">${wk.map(x=>`<span class="hl">${x.l}</span>`).join('')}<span></span>
-    ${hp.map(({p})=>wk.map(x=>{const n=activeDays(p,x.w*7,x.w*7+7);return `<i class="h${lvl(n)}" data-tip="${esc(p.name||'Untitled')} · ${x.l}: ${n} active day${n===1?'':'s'}"></i>`}).join('')+`<span class="hn" data-open="${p.id}">${esc(p.name||'Untitled')}</span>`).join('')}</div>
-    <div class="hleg"><span>Less</span><i class="h0"></i><i class="h1"></i><i class="h2"></i><i class="h3"></i><i class="h4"></i><span>More</span></div>`
-    :'<div class="aempty">Activity shows up here as you work on projects.</div>';
   // gauge
   const g=score??0,ang=Math.PI*(1-g/100),R=78,cx=100,cy=96,px=cx+R*Math.cos(ang),py=cy-R*Math.sin(ang);
   const arc=`M${cx-R} ${cy} A${R} ${R} 0 0 1 ${cx+R} ${cy}`;
@@ -723,10 +715,9 @@ function renderAnalytics(){
     <div class="kc"><div class="kh">${icon('layers',18)}In the works</div><div class="kv">${inWorks.length}</div><div class="kf"><span>Planned + Building</span>${overdue.length?`<span class="bdg down">${overdue.length} overdue</span>`:''}</div></div>
     <div class="kc"><div class="kh">${icon('bolt',18)}Momentum</div><div class="kv">${score===null?'—':score}<small>/100</small></div><div class="kf"><span>${zone}</span>${stalled.length?`<span class="bdg down">${stalled.length} stalled</span>`:''}</div></div></div>
   <div class="ag2">
-    <div class="ac"><div class="ach">${icon('grid',18)}Activity heatmap<small>active days per week</small></div>${heat}</div>
-    <div class="ac gc"><div class="ach">${icon('gauge',18)}Momentum score</div>${gauge}</div></div>
+    <div class="ac gc"><div class="ach">${icon('gauge',18)}Momentum score</div><div class="gwrap">${gauge}</div></div>
+    <div class="ac"><div class="ach">${icon('bulb',18)}Insights</div><div class="ins">${ins.slice(0,5).map(x=>`<div class="in"${x.id?` data-open="${x.id}"`:''}><span class="ii">${icon(x.i,18)}</span><span><b>${esc(x.t)}</b><small>${esc(x.d)}</small></span></div>`).join('')}</div></div></div>
   <div class="ag3">
-    <div class="ac"><div class="ach">${icon('bulb',18)}Insights</div><div class="ins">${ins.slice(0,5).map(x=>`<div class="in"${x.id?` data-open="${x.id}"`:''}><span class="ii">${icon(x.i,18)}</span><span><b>${esc(x.t)}</b><small>${esc(x.d)}</small></span></div>`).join('')}</div></div>
     <div class="ac"><div class="ach">${icon('chart',18)}Revenue by project<small>${earners.length?`${full(total)} a month in total`:''}</small></div>${revRows}</div></div>`;
 }
 function setAn(open){anIsOpen=open;try{localStorage.setItem('tracker-an',open?'1':'0')}catch{}
