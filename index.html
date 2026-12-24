@@ -242,6 +242,46 @@ tr.secgap,tr.sectitle,tr.sechead{cursor:default}
 .strip{display:grid;grid-template-columns:repeat(28,1fr);gap:2px}
 .strip i{display:block;height:16px;border-radius:2px;background:#ececea}
 .strip i.l1{background:#c6d6f8}.strip i.l2{background:#7fa2ee}.strip i.l3{background:#2f62d9}
+.kp4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:12px}
+.kc,.ac{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px 18px;box-shadow:0 1px 2px rgba(0,0,0,.03)}
+.kc{position:relative;overflow:hidden}
+.kh,.ach{display:flex;align-items:center;font-size:14px;font-weight:600;color:var(--ink)}
+.kh .ico,.ach .ico{margin-right:8px}
+.ach small{margin-left:auto;color:var(--muted);font-weight:500;font-size:12px}
+.kv{font-size:38px;font-weight:700;letter-spacing:-.03em;line-height:1.1;margin:12px 0 8px;font-variant-numeric:tabular-nums}
+.kv small{font-size:17px;color:var(--muted);font-weight:500;letter-spacing:0}
+.kf{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--muted)}.kf>span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bdg{margin-left:auto;flex:none;font-size:11.5px;font-weight:600;padding:2px 7px;border-radius:6px;background:#f1f1ee;color:#5f5f5a;white-space:nowrap}
+.bdg.up{background:#dcf5d6;color:#1e7d2c}.bdg.down{background:#fde4e2;color:#b3261e}
+.spark{position:absolute;right:16px;top:16px;display:flex;align-items:flex-end;gap:3px;height:28px;width:64px}
+.spark i{flex:1;border-radius:3px 3px 1px 1px;background:#7ccf5a}.spark i.z{background:#e7ebe2}
+.ag2{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:12px;margin-bottom:12px}
+.ag3{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:12px}
+.ac .ach{margin-bottom:14px}
+.hm{display:grid;gap:6px;align-items:center}
+.hm .hl{font-size:11.5px;color:var(--muted);text-align:center}
+.hm i{display:block;height:26px;border-radius:7px}
+.hm .hn{font-size:13px;padding-left:8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer}.hm .hn:hover{text-decoration:underline}
+.h0{background:#eef1ea}.h1{background:#d3efc6}.h2{background:#a6dc8c}.h3{background:#6cc254}.h4{background:#2e9e3e}
+.hleg{display:flex;align-items:center;gap:5px;margin-top:14px;font-size:11.5px;color:var(--muted)}.hleg i{width:18px;height:10px;border-radius:3px}
+.gc{text-align:center}
+.gauge{width:100%;max-width:280px;display:block;margin:0 auto}.gauge .gl{font-size:10px;fill:#9a9a95}
+.gnum{font-size:44px;font-weight:700;letter-spacing:-.03em;margin-top:-54px;line-height:1}.gnum small{font-size:16px;color:var(--muted);font-weight:500}
+.gzone{font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#2e9e3e;margin-top:6px}
+.gsub{font-size:12.5px;color:var(--muted);margin-top:10px}
+.ins{display:flex;flex-direction:column;gap:8px}
+.in{display:flex;gap:12px;align-items:flex-start;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:#fcfcfb}
+.in[data-open]{cursor:pointer}.in[data-open]:hover{background:var(--hover)}
+.in .ii{flex:none;width:32px;height:32px;border-radius:10px;background:#f4f4f1;display:grid;place-items:center}.in .ii .ico{margin:0}
+.in b{display:block;font-size:13.5px;font-weight:600}.in small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
+.rvh,.rvr{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1.6fr) 96px;gap:14px;align-items:center}
+.rvh{font-size:12.5px;color:var(--muted);font-weight:600;padding:0 4px 10px;border-bottom:1px solid var(--line)}.rvh span{display:flex;align-items:center}.rvh .ico{margin-right:6px}.rvh span:last-child{justify-content:flex-end}
+.rvr{padding:12px 4px;border-bottom:1px solid #f1f1ee;cursor:pointer;border-radius:8px}.rvr:hover{background:var(--hover)}
+.rvn{font-size:13.5px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rvb small{display:block;font-size:12px;font-weight:600;margin-bottom:5px}
+.trk{display:block;height:8px;border-radius:99px;background:#e3f2dc;overflow:hidden}.trk i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#7ccf5a,#2e9e3e)}
+.rva{justify-self:end;font-size:13px;font-weight:600;font-variant-numeric:tabular-nums;background:#f4f4f1;border-radius:99px;padding:4px 11px}
+@media (max-width:900px){.kp4{grid-template-columns:repeat(2,minmax(0,1fr))}.ag2,.ag3{grid-template-columns:minmax(0,1fr)}}
 .antip{position:fixed;z-index:96;pointer-events:none;background:#1d1d1b;color:#fff;font-size:12px;padding:5px 9px;border-radius:7px;white-space:nowrap}
 .antip[hidden]{display:none}
 @media (max-width:820px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.agrid{grid-template-columns:minmax(0,1fr)}}
@@ -432,6 +472,19 @@ const ICONS={
   up:['#7c4ddb','<path d="M12 15V4M7.4 8.4L12 4l4.6 4.4M5 20h14"/>'],
   reset:['#d18b00','<path d="M4.3 12A7.8 7.8 0 1 0 7 6.1M4 3.8v4.6h4.6"/>'],
   sparkle:['#d6409f','<path d="M11 3.5l1.8 4.7 4.7 1.8-4.7 1.8L11 16.5l-1.8-4.7L4.5 10l4.7-1.8z" fill="currentColor" fill-opacity=".14"/><path d="M18.5 14.5l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/>']};
+Object.assign(ICONS,{
+  dollar:['#1e8e3e','<circle cx="12" cy="12" r="9" fill="currentColor" fill-opacity=".12"/><path d="M15 9.2c-.5-1-1.6-1.6-3-1.6-1.7 0-3 .9-3 2.2 0 3 6 1.6 6 4.5 0 1.3-1.3 2.2-3 2.2-1.5 0-2.6-.6-3.1-1.7M12 6v1.6M12 16.5V18"/>'],
+  layers:['#3b6fe0','<path d="M12 3.5l8.5 4.5-8.5 4.5L3.5 8z" fill="currentColor" fill-opacity=".14"/><path d="M3.5 12.2l8.5 4.5 8.5-4.5M3.5 16.2l8.5 4.5 8.5-4.5"/>'],
+  bolt:['#d18b00','<path d="M13.5 2.8L5.5 13.5h6l-1 7.7 8-10.7h-6z" fill="currentColor" fill-opacity=".16"/>'],
+  grid:['#1e8e3e','<rect x="3.5" y="3.5" width="7" height="7" rx="2" fill="currentColor" fill-opacity=".14"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2" fill="currentColor" fill-opacity=".14"/>'],
+  gauge:['#2e9e3e','<path d="M4.5 16.5a8 8 0 1 1 15 0"/><path d="M12 13.5l3.5-4"/><circle cx="12" cy="14" r="1.6" fill="currentColor"/>'],
+  bulb:['#d18b00','<path d="M9 17.5h6M10 20.5h4M8.3 14.3A6 6 0 1 1 15.7 14.3c-.8.7-1.2 1.6-1.2 2.7h-5c0-1.1-.4-2-1.2-2.7z" fill="currentColor" fill-opacity=".12"/>'],
+  trophy:['#d18b00','<path d="M8 4h8v5a4 4 0 0 1-8 0z" fill="currentColor" fill-opacity=".14"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v3.5M8.5 20h7M9.5 16.5h5"/>'],
+  flame:['#f06a2a','<path d="M12 21c-3.6 0-6-2.4-6-5.6 0-3.9 3.5-5.6 3.9-9.4 2.2 1.3 3.4 3.4 3.3 5.4 1-.5 1.7-1.5 1.9-2.6 1.8 1.6 2.9 3.8 2.9 6.6 0 3.2-2.4 5.6-6 5.6z" fill="currentColor" fill-opacity=".14"/>'],
+  alert:['#d93a3a','<path d="M10.3 4.3L2.8 17.5A2 2 0 0 0 4.5 20.5h15a2 2 0 0 0 1.7-3L13.7 4.3a2 2 0 0 0-3.4 0z" fill="currentColor" fill-opacity=".12"/><path d="M12 9.5v4M12 17h.01"/>'],
+  clock:['#e07b00','<circle cx="12" cy="12" r="8.5" fill="currentColor" fill-opacity=".12"/><path d="M12 7.5V12l3 2"/>'],
+  trend:['#1e8e3e','<path d="M3.5 16.5l5.5-5.5 4 4 7.5-7.5M15 7.5h5.5V13"/>'],
+  trenddown:['#d93a3a','<path d="M3.5 7.5l5.5 5.5 4-4 7.5 7.5M15 16.5h5.5V11"/>']});
 const icon=(n,size=16)=>{const[c,b]=ICONS[n];return `<svg class="ico" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" style="color:${c}" aria-hidden="true">${b}</svg>`};
 const ICN=(()=>{const W='#fff',dot='<circle cx="8" cy="8" r="7.2" fill="currentColor"/>',sv=b=>`<svg class="ci" viewBox="0 0 16 16" aria-hidden="true">${b}</svg>`;return{
   idea:sv('<circle cx="8" cy="8" r="5.6" fill="none" stroke="currentColor" stroke-width="2.6"/>'),
@@ -612,37 +665,69 @@ const MOM=[{k:'active',l:'Active',d:'updated in the last 7 days',c:'#1e8e3e',ic:
   {k:'slowing',l:'Slowing down',d:'8–14 days quiet',c:'#d18b00',ic:'<svg class="dot" viewBox="0 0 16 16"><circle cx="8" cy="8" r="7.2" fill="#d18b00"/><rect x="7.1" y="3.9" width="1.8" height="5.2" rx=".9" fill="#fff"/><circle cx="8" cy="11.4" r="1.05" fill="#fff"/></svg>'},
   {k:'stalled',l:'Stalled',d:'15+ days quiet',c:'#c5221f',ic:'<svg class="dot" viewBox="0 0 16 16"><circle cx="8" cy="8" r="7.2" fill="#c5221f"/><rect x="5.5" y="4.9" width="1.8" height="6.2" rx=".9" fill="#fff"/><rect x="8.7" y="4.9" width="1.8" height="6.2" rx=".9" fill="#fff"/></svg>'}];
 const quiet=p=>Math.floor((Date.now()-p.updated)/DAY),momOf=p=>{const d=quiet(p);return d<=7?'active':d<=14?'slowing':'stalled'};
+const ymdA=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const actMap=p=>p.act&&Object.keys(p.act).length?p.act:{[ymdA(new Date(p.updated))]:1};
+const activeDays=(p,from,to)=>{const a=actMap(p);let c=0;for(let i=from;i<to;i++)if(a[ymdA(new Date(Date.now()-i*DAY))])c++;return c};
 function renderAnalytics(){
   const body=$('#anBody');if(!anIsOpen)return;
-  const L=live(),now=ym(),mo=lastMonths(6);
-  const inWorks=L.filter(p=>['planned','building'].includes(p.status));
-  const mom=MOM.map(m=>({...m,ps:inWorks.filter(p=>momOf(p)===m.k).sort((a,b)=>a.updated-b.updated)}));
-  const losing=mom[1].ps.length+mom[2].ps.length;
+  const L=live(),mo=lastMonths(6),today=ymdA(new Date());
+  const inWorks=L.filter(p=>['planned','building'].includes(p.status)),launched=L.filter(p=>p.status==='launched');
   const earners=L.filter(p=>(+p.mrr||0)>0).sort((a,b)=>b.mrr-a.mrr),total=earners.reduce((a,p)=>a+(+p.mrr),0);
-  const launched=L.filter(p=>p.status==='launched'),lAt=p=>p.launchedAt||p.updated;
-  const launchesBy=mo.map(m=>({...m,v:launched.filter(p=>ym(new Date(lAt(p)))===m.k).length}));
-  const revBy=mo.map(m=>({...m,v:L.reduce((a,p)=>a+revAt(p,m.k),0)}));
-  const prev=revBy[revBy.length-2].v,chg=prev?Math.round((total-prev)/prev*100):null;
-  const hbars=(rows,fmt,click)=>{const mx=Math.max(1,...rows.map(r=>r.v));return rows.map(r=>`<div class="hrow"><span class="nm${click?' link':''}"${click?` data-open="${r.id}"`:''}>${r.label}</span><span class="hbarw"><span class="hb" style="display:block;width:${r.v/mx*100}%" data-tip="${esc(r.tip)}"></span></span><span class="v">${fmt(r.v)}</span></div>`).join('')};
-  const cols=(rows,fmt)=>{const mx=Math.max(1,...rows.map(r=>r.v));return `<div class="cols">${rows.map(r=>`<div class="col"><span class="cv">${r.v?fmt(r.v):''}</span><span class="cb" style="height:${r.v/mx*100}%" data-tip="${esc(r.l+': '+fmt(r.v))}"></span></div>`).join('')}</div><div class="clabs">${rows.map(r=>`<span>${r.l}</span>`).join('')}</div>`};
-  body.innerHTML=`<div class="kpis">
-    <div class="kpi"><span class="lab">Monthly revenue</span><b>${money(total)}</b><small>${earners.length?`${earners.length} earning project${earners.length>1?'s':''}${chg!==null?` · <span style="white-space:nowrap">${chg>=0?'▲':'▼'} ${Math.abs(chg)}% vs last month</span>`:''}`:'Add it on a project’s page'}</small></div>
-    <div class="kpi"><span class="lab">Launched (0 → 1)</span><b>${launched.length}</b><small>${launchesBy[5].v} this month</small></div>
-    <div class="kpi"><span class="lab">In the works</span><b>${inWorks.length}</b><small>Planned + Building</small></div>
-    <div class="kpi"><span class="lab">Losing momentum</span><b>${losing}</b><small>${mom[2].ps.length} stalled 15+ days</small></div></div>
-  <div class="agrid">
-    <div class="acard"><h4>Pipeline</h4><span class="sub">Projects at each stage, from idea to launch</span>
-      ${hbars(STATUS.map(s=>({label:stChip(s.k),v:L.filter(p=>p.status===s.k).length,tip:s.l})),v=>v)}</div>
-    <div class="acard"><h4>Momentum</h4><span class="sub">Planned &amp; Building projects, by time since last update</span>
-      ${inWorks.length?`<div class="mom">${mom.filter(m=>m.ps.length).map(m=>`<i style="flex:${m.ps.length};background:${m.c}" data-tip="${m.l}: ${m.ps.length}"></i>`).join('')}</div>
-      ${mom.map(m=>`<div class="mrow">${m.ic}<span>${m.l} <small style="color:var(--muted)">· ${m.d}</small></span><span class="c">${m.ps.length}</span></div>`).join('')}
-      ${losing?`<div class="mlist">${[...mom[2].ps,...mom[1].ps].slice(0,6).map(p=>`<div class="it" data-open="${p.id}">${MOM.find(m=>m.k===momOf(p)).ic}<span class="n">${esc(p.name||'Untitled')}</span><span class="d">${quiet(p)} days quiet</span></div>`).join('')}</div>`:''}`
-      :'<div class="aempty">No Planned or Building projects yet.</div>'}</div>
-    <div class="acard"><h4>Launches per month</h4><span class="sub">Projects moved to Launched, last 6 months</span>${cols(launchesBy,v=>v)}</div>
-    <div class="acard"><h4>Monthly revenue trend</h4><span class="sub">Total across projects, last 6 months</span>${revBy.some(r=>r.v)?cols(revBy,money):'<div class="aempty">No revenue yet. Add “Monthly revenue” on a project’s page.</div>'}</div>
-    <div class="acard" style="grid-column:1/-1"><h4>Revenue by project</h4><span class="sub">This month</span>
-      ${earners.length?hbars(earners.map(p=>({label:esc(p.name||'Untitled'),v:+p.mrr,id:p.id,tip:(p.name||'Untitled')+': '+money(+p.mrr)+'/mo'})),money,true):'<div class="aempty">No revenue yet. Open a project and fill in “Monthly revenue”.</div>'}</div>
-  </div>`;
+  const revBy=mo.map(m=>({...m,v:L.reduce((a,p)=>a+revAt(p,m.k),0)})),prev=revBy[4].v,chg=prev?Math.round((total-prev)/prev*100):null;
+  const lAt=p=>p.launchedAt||p.updated,launchedThisMonth=launched.filter(p=>ym(new Date(lAt(p)))===ym()).length;
+  const touchedWeek=inWorks.filter(p=>activeDays(p,0,7)>0).length,alive14=inWorks.filter(p=>activeDays(p,0,14)>0).length;
+  const score=inWorks.length?Math.round(70*touchedWeek/inWorks.length+30*alive14/inWorks.length):null;
+  const stalled=inWorks.filter(p=>activeDays(p,0,14)===0).sort((a,b)=>a.updated-b.updated);
+  const overdue=L.filter(p=>p.due&&p.due<today&&!['launched','dropped','paused'].includes(p.status));
+  const badge=(v,suf='')=>v===null||v===undefined?'':`<span class="bdg ${v>0?'up':v<0?'down':''}">${v>0?'↗':v<0?'↘':''} ${v>0?'+':''}${v}${suf}</span>`;
+  const full=v=>'$'+Math.round(v).toLocaleString('en-US');
+  const spark=(()=>{const mx=Math.max(1,...revBy.map(r=>r.v));return `<span class="spark">${revBy.map(r=>`<i style="height:${Math.max(8,r.v/mx*100)}%" class="${r.v?'':'z'}" data-tip="${r.l}: ${full(r.v)}"></i>`).join('')}</span>`})();
+  // heatmap: most active projects × last 5 weeks (active days per week)
+  const hp=[...inWorks,...launched].map(p=>({p,a:activeDays(p,0,35)})).filter(x=>x.a>0).sort((a,b)=>b.a-a.a).slice(0,6);
+  const wk=[4,3,2,1,0].map(w=>({w,l:w===0?'This wk':`${w}w ago`}));
+  const lvl=n=>n===0?0:n===1?1:n<=3?2:n<=5?3:4;
+  const heat=hp.length?`<div class="hm" style="grid-template-columns:repeat(5,minmax(0,1fr)) minmax(0,1.5fr)">${wk.map(x=>`<span class="hl">${x.l}</span>`).join('')}<span></span>
+    ${hp.map(({p})=>wk.map(x=>{const n=activeDays(p,x.w*7,x.w*7+7);return `<i class="h${lvl(n)}" data-tip="${esc(p.name||'Untitled')} · ${x.l}: ${n} active day${n===1?'':'s'}"></i>`}).join('')+`<span class="hn" data-open="${p.id}">${esc(p.name||'Untitled')}</span>`).join('')}</div>
+    <div class="hleg"><span>Less</span><i class="h0"></i><i class="h1"></i><i class="h2"></i><i class="h3"></i><i class="h4"></i><span>More</span></div>`
+    :'<div class="aempty">Activity shows up here as you work on projects.</div>';
+  // gauge
+  const g=score??0,ang=Math.PI*(1-g/100),R=78,cx=100,cy=96,px=cx+R*Math.cos(ang),py=cy-R*Math.sin(ang);
+  const arc=`M${cx-R} ${cy} A${R} ${R} 0 0 1 ${cx+R} ${cy}`;
+  const zone=score===null?'No projects in progress':g>=70?'Thriving':g>=40?'Steady':'Needs a push';
+  const gauge=`<svg class="gauge" viewBox="0 0 200 120" role="img" aria-label="Momentum score ${g} of 100">
+    <defs><linearGradient id="gg" x1="0" x2="1"><stop offset="0" stop-color="#e3f6c9"/><stop offset=".55" stop-color="#7ccf5a"/><stop offset="1" stop-color="#2e9e3e"/></linearGradient></defs>
+    <path d="${arc}" stroke="#eef0ea" stroke-width="18" fill="none" stroke-linecap="round"/>
+    <path d="${arc}" stroke="url(#gg)" stroke-width="18" fill="none" stroke-linecap="round" pathLength="100" stroke-dasharray="${g} 100"/>
+    ${score!==null?`<circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="7" fill="#fff" stroke="#2e9e3e" stroke-width="3"/>`:''}
+    <text x="${cx-R}" y="${cy+20}" text-anchor="middle" class="gl">0</text><text x="${cx+R}" y="${cy+20}" text-anchor="middle" class="gl">100</text></svg>
+    <div class="gnum">${score===null?'—':g}<small>/100</small></div><div class="gzone">${zone}</div>
+    <div class="gsub">${inWorks.length?`${touchedWeek} of ${inWorks.length} active projects worked on this week`:'Add Planned or Building projects'}</div>`;
+  // insights
+  const ins=[];
+  if(earners.length>1)ins.push({i:'trophy',t:`${earners[0].name||'Untitled'} is your top earner`,d:`${Math.round(earners[0].mrr/total*100)}% of monthly revenue`,id:earners[0].id});
+  if(chg!==null&&chg!==0)ins.push({i:chg>0?'trend':'trenddown',t:`Revenue ${chg>0?'up':'down'} ${Math.abs(chg)}% vs last month`,d:`${full(prev)} → ${full(total)} a month`});
+  const hot=inWorks.concat(launched).map(p=>({p,n:activeDays(p,0,14)})).sort((a,b)=>b.n-a.n)[0];
+  if(hot&&hot.n>=3)ins.push({i:'flame',t:`On a roll: ${hot.p.name||'Untitled'}`,d:`${hot.n} active days in the last 2 weeks`,id:hot.p.id});
+  if(stalled[0])ins.push({i:'alert',t:`${stalled[0].name||'Untitled'} has gone quiet`,d:`No activity for ${quiet(stalled[0])} days${stalled.length>1?` · ${stalled.length-1} more stalled`:''}`,id:stalled[0].id});
+  if(overdue.length)ins.push({i:'clock',t:`${overdue.length} project${overdue.length>1?'s are':' is'} past due`,d:overdue.slice(0,2).map(p=>p.name||'Untitled').join(', '),id:overdue[0].id});
+  const notEarning=launched.filter(p=>!(+p.mrr>0));
+  if(notEarning.length)ins.push({i:'sparkle',t:`${notEarning.length} launched product${notEarning.length>1?'s':''} not earning yet`,d:'Add a monetization plan to start earning',id:notEarning[0].id});
+  if(!ins.length)ins.push({i:'bulb',t:'All quiet on the front',d:'Insights appear as you add revenue, due dates and activity'});
+  // revenue by project
+  const revRows=earners.length?`<div class="rvh"><span>${icon('chart',14)}Project</span><span>${icon('gauge',14)}Share</span><span>${icon('dollar',14)}Per month</span></div>
+    ${earners.map(p=>{const sh=Math.round(p.mrr/total*100);return `<div class="rvr" data-open="${p.id}"><span class="rvn">${esc(p.name||'Untitled')}</span><span class="rvb"><small>${sh}%</small><span class="trk"><i style="width:${sh}%"></i></span></span><span class="rva">${full(p.mrr)}</span></div>`}).join('')}`
+    :'<div class="aempty">No revenue yet. Type a monthly figure into the Revenue /mo column.</div>';
+  body.innerHTML=`<div class="kp4">
+    <div class="kc"><div class="kh">${icon('dollar',18)}Monthly revenue</div><div class="kv">${full(total)}</div><div class="kf"><span>${earners.length} earning project${earners.length===1?'':'s'}</span>${badge(chg,'%')}</div>${spark}</div>
+    <div class="kc"><div class="kh">${icon('rocket',18)}Launched</div><div class="kv">${launched.length}</div><div class="kf"><span>Products live</span>${launchedThisMonth?`<span class="bdg up">↗ +${launchedThisMonth} this month</span>`:''}</div></div>
+    <div class="kc"><div class="kh">${icon('layers',18)}In the works</div><div class="kv">${inWorks.length}</div><div class="kf"><span>Planned + Building</span>${overdue.length?`<span class="bdg down">${overdue.length} overdue</span>`:''}</div></div>
+    <div class="kc"><div class="kh">${icon('bolt',18)}Momentum</div><div class="kv">${score===null?'—':score}<small>/100</small></div><div class="kf"><span>${zone}</span>${stalled.length?`<span class="bdg down">${stalled.length} stalled</span>`:''}</div></div></div>
+  <div class="ag2">
+    <div class="ac"><div class="ach">${icon('grid',18)}Activity heatmap<small>active days per week</small></div>${heat}</div>
+    <div class="ac gc"><div class="ach">${icon('gauge',18)}Momentum score</div>${gauge}</div></div>
+  <div class="ag3">
+    <div class="ac"><div class="ach">${icon('bulb',18)}Insights</div><div class="ins">${ins.slice(0,5).map(x=>`<div class="in"${x.id?` data-open="${x.id}"`:''}><span class="ii">${icon(x.i,18)}</span><span><b>${esc(x.t)}</b><small>${esc(x.d)}</small></span></div>`).join('')}</div></div>
+    <div class="ac"><div class="ach">${icon('chart',18)}Revenue by project<small>${earners.length?`${full(total)} a month in total`:''}</small></div>${revRows}</div></div>`;
 }
 function setAn(open){anIsOpen=open;try{localStorage.setItem('tracker-an',open?'1':'0')}catch{}
   $('#anBtn').setAttribute('aria-expanded',open);$('#anBody').hidden=!open;document.querySelector('.anusd').hidden=!open;if(open)renderAnalytics()}
