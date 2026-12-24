@@ -14,6 +14,15 @@ html,body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 -apple-sy
 button,input,select{font:inherit;color:inherit}
 .wrap{max-width:1240px;margin:0 auto;padding:56px 32px 96px}
 h1{font-size:34px;font-weight:700;letter-spacing:-.02em;margin:0 0 2px;outline:none}
+.toprow{position:relative}.toprow h1{padding-right:300px}
+.mrrhead{position:absolute;right:0;top:-6px;text-align:right;line-height:1.1}
+@media (max-width:700px){.toprow h1{padding-right:0}.mrrhead{position:static;text-align:left;margin:6px 0 8px}}
+.mrrhead .lab{display:block;font-size:12px;color:var(--muted);font-weight:500;margin-bottom:4px}
+.mrrhead b{display:block;font-size:40px;font-weight:700;letter-spacing:-.03em;font-variant-numeric:tabular-nums;color:var(--ink)}
+.mrrhead b .per{font-size:16px;font-weight:500;color:var(--muted);letter-spacing:0;margin-left:2px}
+.mrrhead small{display:block;font-size:12px;color:var(--muted);margin-top:4px}
+.mrrhead small.up{color:#1e7d2c}.mrrhead small.down{color:#b3261e}
+@media (max-width:600px){.mrrhead b{font-size:28px}}
 .subrow{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:28px;color:var(--muted)}
 .sync{border:0;background:none;color:var(--muted);font-size:12.5px;cursor:pointer;padding:2px 8px;border-radius:6px}
 .sync:hover{background:var(--hover);color:var(--ink)}
@@ -32,8 +41,18 @@ h1{font-size:34px;font-weight:700;letter-spacing:-.02em;margin:0 0 2px;outline:n
 .search:focus{border-color:#cfcfca}
 .btn{border:1px solid var(--line);background:#fff;border-radius:8px;padding:7px 13px;cursor:pointer;white-space:nowrap}
 .btn:hover{background:var(--hover)}
-.btn.primary{background:var(--ink);border-color:var(--ink);color:#fff}
-.btn.primary:hover{background:#000}
+.btn.primary{color:#fff;font-weight:600;border:1px solid #2553c4;border-radius:12px;background:linear-gradient(180deg,#5b8ff9 0%,#3a6ee8 55%,#2f62d9 100%);
+  text-shadow:0 1px 0 rgba(10,30,90,.25);box-shadow:inset 0 1px 0 rgba(255,255,255,.45),inset 0 -2px 0 rgba(10,30,90,.18),0 2px 0 #2148ad,0 6px 14px -4px rgba(47,98,217,.55);
+  transition:transform .08s ease,box-shadow .08s ease,filter .15s}
+.btn.primary:hover{filter:brightness(1.06) saturate(1.05)}
+.btn.primary:active{transform:translateY(2px);box-shadow:inset 0 1px 0 rgba(255,255,255,.3),inset 0 2px 4px rgba(10,30,90,.25),0 0 0 #2148ad,0 2px 6px -2px rgba(47,98,217,.5)}
+.ico{display:inline-block;vertical-align:-3px;flex:none;margin-right:7px}
+.menu .ico{margin-right:9px}.menu button[data-a]{justify-content:flex-start!important;gap:0}
+.ltitle,.anhead>button{display:flex;align-items:center}
+.anhead>button .ico{margin:0 8px 0 2px}.ltitle .ico{margin-right:8px}
+.toolbar button{display:inline-flex;align-items:center}.toolbar button .ico{margin-right:5px}.toolbar button[data-cmd=quote] .ico,.toolbar button[data-cmd=link] .ico{margin-right:0}
+.trashlink{display:inline-flex!important;align-items:center}
+#syncState{display:inline-flex;align-items:center}
 .btn.danger{color:#b3261e}
 .spacer{flex:1}
 .fchips{display:flex;gap:5px;flex-wrap:wrap}
@@ -111,7 +130,13 @@ body.rowdrag,body.rowdrag *{cursor:grabbing!important;user-select:none!important
 tr:hover .openhint{opacity:1}
 .ext{margin-left:6px;color:var(--muted);text-decoration:none;font-size:12px}
 .ext:hover{color:var(--accent)}
-.chip{display:inline-flex;align-items:center;gap:5px;padding:3px 11px;border-radius:999px;font-size:12.5px;font-weight:600;letter-spacing:-.005em;white-space:nowrap;cursor:pointer;line-height:1.4}
+.chip{display:inline-flex;align-items:center;gap:5px;padding:3px 11px;border-radius:999px;font-size:12.5px;font-weight:600;letter-spacing:-.005em;white-space:nowrap;cursor:pointer;line-height:1.4;
+  border:1px solid rgba(0,0,0,.07);
+  /* rubbery 3D: soft top sheen, darker lower lip, tiny drop shadow */
+  box-shadow:inset 0 7px 8px -6px rgba(255,255,255,.75),inset 0 -2px 0 rgba(0,0,0,.07),0 1px 1.5px rgba(0,0,0,.08),0 2px 4px -2px rgba(0,0,0,.08);
+  transition:transform .1s ease,box-shadow .1s ease}
+.chip:hover{transform:translateY(-1px);box-shadow:inset 0 7px 8px -6px rgba(255,255,255,.8),inset 0 -2px 0 rgba(0,0,0,.07),0 2px 3px rgba(0,0,0,.1),0 4px 8px -4px rgba(0,0,0,.12)}
+.chip:active{transform:translateY(1px);box-shadow:inset 0 2px 3px rgba(0,0,0,.1),0 0 1px rgba(0,0,0,.08)}
 .chip.hasic{padding-left:5px}
 .chip .ci{width:15px;height:15px;flex:none;display:block}
 .s-idea{background:#dcf7ee;color:#0e7a5a}.s-planned{background:#e1e4ff;color:#2a37b8}.s-building{background:#fff1d6;color:#b06f06}
@@ -303,7 +328,8 @@ tr:has(.rowdel.armed) .openhint{opacity:0}
 </head>
 <body>
 <div class="wrap">
-  <h1 id="title" contenteditable="true" spellcheck="false">Projects</h1>
+  <div class="toprow"><h1 id="title" contenteditable="true" spellcheck="false">Projects</h1>
+    <div class="mrrhead" id="mrrHead" title="Total monthly revenue across your projects (USD)"><span class="lab">Monthly revenue</span><b id="mrrTotal">$0</b><small id="mrrSub"></small></div></div>
   <div class="subrow"><span id="sub"></span><button class="sync" id="syncState"></button></div>
   <div class="bar">
     <input class="search" id="search" placeholder="Search projects, notes, tags…">
@@ -324,7 +350,7 @@ tr:has(.rowdel.armed) .openhint{opacity:0}
   </div>
   <div class="hbar" id="hbar" hidden><div class="hthumb" id="hthumb"></div></div>
   <section class="launchsec" id="launchSec" hidden>
-    <div class="ltitle">🚀 Launched <small id="launchCount"></small></div>
+    <div class="ltitle"><i data-ico="rocket" data-sz="18"></i>Launched <small id="launchCount"></small></div>
     <div class="tablewrap" id="wrapL">
       <table id="tblL"><colgroup id="colsL"></colgroup><thead><tr id="theadL"></tr></thead><tbody id="tbodyL"></tbody></table>
     </div>
@@ -333,7 +359,7 @@ tr:has(.rowdel.armed) .openhint{opacity:0}
   </div>
   <button class="trashlink" id="trashLink" hidden></button>
   <section class="an anwrap" id="anSec">
-    <div class="anhead"><button id="anBtn" aria-expanded="false" aria-controls="anBody"><span class="chev">▸</span> 📊 Analytics &amp; performance</button><span class="spacer"></span><span class="anusd" hidden>All amounts in USD</span></div>
+    <div class="anhead"><button id="anBtn" aria-expanded="false" aria-controls="anBody"><span class="chev">▸</span><i data-ico="chart" data-sz="18"></i>Analytics &amp; performance</button><span class="spacer"></span><span class="anusd" hidden>All amounts in USD</span></div>
     <div class="anbody" id="anBody" hidden></div>
   </section>
   <div class="foot" id="foot">Saved in this browser. Turn on GitHub sync (•••) to use it on all your devices, or Export a backup.</div>
@@ -355,13 +381,13 @@ tr:has(.rowdel.armed) .openhint{opacity:0}
         <button data-cmd="italic" title="Italic"><i>I</i></button>
         <button data-cmd="strikeThrough" title="Strikethrough"><s>S</s></button>
         <span class="sep"></span>
-        <button data-cmd="check" title="Checklist">☑ To-do</button>
+        <button data-cmd="check" title="Checklist"><i data-ico="check"></i>To-do</button>
         <button data-cmd="insertUnorderedList" title="Bulleted list">• List</button>
         <button data-cmd="insertOrderedList" title="Numbered list">1. List</button>
-        <button data-cmd="quote" title="Quote">❝</button>
-        <button data-cmd="link" title="Link">🔗</button>
+        <button data-cmd="quote" title="Quote"><i data-ico="quote"></i></button>
+        <button data-cmd="link" title="Link"><i data-ico="link"></i></button>
         <span class="sep"></span>
-        <button data-cmd="attach" title="Attach images or files">📎 Attach</button>
+        <button data-cmd="attach" title="Attach images or files"><i data-ico="clip"></i>Attach</button>
       </div>
       <div class="notes" id="notes" contenteditable="true" data-ph="Write notes, plans, ideas… Paste or drop screenshots and files here."></div>
       <div class="pfoot"><span id="meta"></span><span class="spacer"></span><button class="btn danger" id="delBtn">Delete project</button></div>
@@ -392,6 +418,21 @@ const lbl=(arr,k)=>(arr.find(x=>x.k===k)||arr[0]).l;
 function tagColor(t){let h=0;for(const c of t)h=(h*31+c.charCodeAt(0))>>>0;return TAGC[h%TAGC.length]}
 function tagChip(t){const[b,f]=tagColor(t);return `<span class="chip tag" style="background:${b};color:${f}">${esc(t)}</span>`}
 // Filled-circle icons (white glyph on the chip's text colour), in the style of modern status pills.
+/* ---------- icons: bold rounded line icons, each with its own colour ---------- */
+const ICONS={
+  rocket:['#f06a2a','<path d="M4.5 16.5c-1.5 1.3-2 5-2 5s3.7-.5 5-2c.7-.8.7-2.1-.1-2.9a2.1 2.1 0 0 0-2.9-.1z"/><path d="M12 15l-3-3a22 22 0 0 1 2-4A12.9 12.9 0 0 1 22 2c0 2.7-.8 7.5-6 11a22.4 22.4 0 0 1-4 2z" fill="currentColor" fill-opacity=".14"/><path d="M9 12H4s.6-3 2-4c1.6-1.1 5 0 5 0M12 15v5s3-.6 4-2c1.1-1.6 0-5 0-5"/>'],
+  chart:['#3b6fe0','<path d="M3.5 20.5h17"/><rect x="5" y="11" width="3.4" height="7" rx="1.4" fill="currentColor" fill-opacity=".14"/><rect x="10.3" y="5" width="3.4" height="13" rx="1.4" fill="currentColor" fill-opacity=".14"/><rect x="15.6" y="8.5" width="3.4" height="9.5" rx="1.4" fill="currentColor" fill-opacity=".14"/>'],
+  check:['#1e8e3e','<rect x="3.5" y="3.5" width="17" height="17" rx="5" fill="currentColor" fill-opacity=".12"/><path d="M8 12.4l2.8 2.8L16.2 9.6"/>'],
+  quote:['#7c4ddb','<path d="M6 7h4.2v4.4c0 2.6-1.3 4.3-3.9 5.3M13.8 7H18v4.4c0 2.6-1.3 4.3-3.9 5.3"/>'],
+  link:['#2f7de1','<path d="M10 14a4.2 4.2 0 0 0 6 0l3-3a4.2 4.2 0 0 0-6-6l-1.1 1.1M14 10a4.2 4.2 0 0 0-6 0l-3 3a4.2 4.2 0 0 0 6 6l1.1-1.1"/>'],
+  clip:['#0e8a8a','<path d="M20 11.4l-8.3 8.3a5.1 5.1 0 0 1-7.2-7.2l8.3-8.3a3.4 3.4 0 0 1 4.8 4.8l-8.3 8.3a1.7 1.7 0 0 1-2.4-2.4l7.7-7.7"/>'],
+  trash:['#d93a3a','<path d="M4 7h16M9 7V4.6h6V7"/><path d="M6.4 7l1 12.6h9.2l1-12.6" fill="currentColor" fill-opacity=".12"/><path d="M10 11v5M14 11v5"/>'],
+  cloud:['#2b8fd6','<path d="M7 18.5h10.2a4.5 4.5 0 0 0 .5-9A6 6 0 0 0 6.3 11.2 3.7 3.7 0 0 0 7 18.5z" fill="currentColor" fill-opacity=".14"/>'],
+  down:['#1e8e3e','<path d="M12 4v11M7.4 10.6L12 15l4.6-4.4M5 20h14"/>'],
+  up:['#7c4ddb','<path d="M12 15V4M7.4 8.4L12 4l4.6 4.4M5 20h14"/>'],
+  reset:['#d18b00','<path d="M4.3 12A7.8 7.8 0 1 0 7 6.1M4 3.8v4.6h4.6"/>'],
+  sparkle:['#d6409f','<path d="M11 3.5l1.8 4.7 4.7 1.8-4.7 1.8L11 16.5l-1.8-4.7L4.5 10l4.7-1.8z" fill="currentColor" fill-opacity=".14"/><path d="M18.5 14.5l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/>']};
+const icon=(n,size=16)=>{const[c,b]=ICONS[n];return `<svg class="ico" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" style="color:${c}" aria-hidden="true">${b}</svg>`};
 const ICN=(()=>{const W='#fff',dot='<circle cx="8" cy="8" r="7.2" fill="currentColor"/>',sv=b=>`<svg class="ci" viewBox="0 0 16 16" aria-hidden="true">${b}</svg>`;return{
   idea:sv('<circle cx="8" cy="8" r="5.6" fill="none" stroke="currentColor" stroke-width="2.6"/>'),
   planned:sv(dot+`<rect x="4.4" y="7" width="7.2" height="2" rx="1" fill="${W}"/>`),
@@ -496,7 +537,7 @@ function rowHTML(p){
     updated:`<td class="muted">${ago(p.updated)}</td>`};
   return `<tr data-id="${p.id}" data-g="${p.status==='launched'?'l':'a'}">${COLS.map(c=>cell[c.k]).join('')}</tr>`;
 }
-function render(){queueMicrotask(()=>{try{renderAnalytics()}catch(e){console.error(e)}});
+function render(){queueMicrotask(()=>{try{renderMrrHead();renderAnalytics()}catch(e){console.error(e)}});
   $('#thead').innerHTML=COLS.map(c=>`<th data-sort="${c.k}"${c.k==='name'?'':' class="movable" title="Click to sort · drag to move"'}>${c.l}${sortKey===c.k?`<span class="arr">${sortDir>0?'▲':'▼'}</span>`:''}<span class="colgrip" data-k="${c.k}" title="Drag to resize · double-click to reset"></span></th>`).join('');
   applyColW();
   const list=filtered();
@@ -516,7 +557,7 @@ function render(){queueMicrotask(()=>{try{renderAnalytics()}catch(e){console.err
   $('#sub').textContent=`${L.length} project${L.length===1?'':'s'}`+counts.map(([s,n])=>` · ${n} ${s.l.toLowerCase()}`).join('');
   $('#fchips').innerHTML=STATUS.map(s=>`<button class="fchip ${statusFilter.has(s.k)?'on':''}" data-k="${s.k}">${s.l}</button>`).join('');
   const tags=[...new Set(L.flatMap(p=>p.tags))].sort();
-  const tn=trashed().length;$('#trashLink').hidden=!tn;$('#trashLink').textContent=`🗑 Trash (${tn})`;
+  const tn=trashed().length;$('#trashLink').hidden=!tn;$('#trashLink').innerHTML=`${icon('trash',15)}Trash (${tn})`;
   if(tagFilter&&!tags.includes(tagFilter))tagFilter='';
   $('#tagsel').innerHTML=`<option value="">All tags</option>`+tags.map(t=>`<option ${t===tagFilter?'selected':''}>${esc(t)}</option>`).join('');
   $('#tagsel').classList.toggle('on',!!tagFilter);
@@ -708,7 +749,13 @@ $('#tables').addEventListener('click',e=>{
   if(a&&a.dataset.act!=='open')return handleAct(a.dataset.act,p,a,render);
   openProject(p.id);
 });
-function setMrr(p,raw){clearTimeout(setMrr.t);setMrr.t=setTimeout(()=>{if(anIsOpen)renderAnalytics()},400);const v=Math.max(0,parseFloat(raw)||0);p.mrr=v;p.revLog={...(p.revLog||{}),[ym()]:v};saveSoon(p)}
+function renderMrrHead(){const L=live(),earn=L.filter(p=>(+p.mrr||0)>0),total=earn.reduce((a,p)=>a+(+p.mrr),0);
+  const full=v=>'$'+Math.round(v).toLocaleString('en-US');
+  $('#mrrTotal').innerHTML=`${full(total)}<span class="per">/mo</span>`;
+  const mo=lastMonths(2),prev=L.reduce((a,p)=>a+revAt(p,mo[0].k),0),chg=prev?Math.round((total-prev)/prev*100):null,el=$('#mrrSub');
+  el.className=chg>0?'up':chg<0?'down':'';
+  el.textContent=!total?'Add revenue to a project':chg!==null&&chg!==0?`${chg>0?'▲':'▼'} ${Math.abs(chg)}% vs last month · ${earn.length} earning`:`${earn.length} project${earn.length>1?'s':''} earning`}
+function setMrr(p,raw){clearTimeout(setMrr.t);setMrr.t=setTimeout(()=>{renderMrrHead();if(anIsOpen)renderAnalytics()},300);const v=Math.max(0,parseFloat(raw)||0);p.mrr=v;p.revLog={...(p.revLog||{}),[ym()]:v};saveSoon(p)}
 $('#tables').addEventListener('input',e=>{const f=e.target.dataset.f;if(!f)return;const p=byId(e.target.closest('tr').dataset.id);if(f==='mrr')return setMrr(p,e.target.value);p[f]=e.target.value;saveSoon(p)});
 $('#tables').addEventListener('change',e=>{if(e.target.dataset.f==='due')render()});
 document.addEventListener('click',e=>{const d=e.target.closest('input.date');if(d&&d.showPicker)try{d.showPicker()}catch{}});
@@ -906,7 +953,7 @@ async function attach(files){
     await put('images',{id,blob,name:f.name||'file',type:blob.type});
     urls[id]=URL.createObjectURL(blob);
     const html=isImg?`<img data-id="${id}" src="${urls[id]}" alt=""><p><br></p>`
-      :`<a class="file" data-id="${id}" contenteditable="false" href="${urls[id]}" download="${esc(f.name)}">📎 ${esc(f.name)} <small>${fmtSize(f.size)}</small></a>&nbsp;`;
+      :`<a class="file" data-id="${id}" contenteditable="false" href="${urls[id]}" download="${esc(f.name)}">${icon('clip',14)} ${esc(f.name)} <small>${fmtSize(f.size)}</small></a>&nbsp;`;
     document.execCommand('insertHTML',false,html);
   }
   saveNotes();toast(files.length>1?`${files.length} attachments added`:'Attachment added');
@@ -980,12 +1027,13 @@ $('#fileIn').onchange=e=>{attach([...e.target.files]);e.target.value=''};
 
 /* ---------- header actions ---------- */
 async function newProject(){const p=blank();projects.unshift(p);await put('projects',p);render();openProject(p.id)}
+document.querySelectorAll('i[data-ico]').forEach(i=>i.outerHTML=icon(i.dataset.ico,+i.dataset.sz||16));
 $('#newBtn').onclick=newProject;$('#addRow').onclick=newProject;$('#trashLink').onclick=openTrash;
 const title=$('#title');title.textContent=localStorage.getItem('tracker-title')||'Projects';document.title=title.textContent;
 title.addEventListener('input',()=>{localStorage.setItem('tracker-title',title.textContent.trim());scheduleSync();document.title=title.textContent.trim()||'Projects'});
 title.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();title.blur()}});
 $('#moreBtn').onclick=e=>{const m=popup(e.currentTarget);
-  m.innerHTML=`<button data-a="sync">☁︎ GitHub sync…</button><button data-a="export">⬇︎ Export backup (.json)</button><button data-a="import">⬆︎ Import backup</button><button data-a="cols">↺ Reset column layout</button>${live().some(isBlank)?`<button data-a="clean">🧹 Remove empty projects (${live().filter(isBlank).length})</button>`:''}<button data-a="trash">🗑 Trash (${trashed().length})</button>`;
+  m.innerHTML=`<button data-a="sync">${icon('cloud')}GitHub sync…</button><button data-a="export">${icon('down')}Export backup (.json)</button><button data-a="import">${icon('up')}Import backup</button><button data-a="cols">${icon('reset')}Reset column layout</button>${live().some(isBlank)?`<button data-a="clean">${icon('sparkle')}Remove empty projects (${live().filter(isBlank).length})</button>`:''}<button data-a="trash">${icon('trash')}Trash (${trashed().length})</button>`;
   m.onclick=ev=>{const b=ev.target.closest('button');if(!b)return;closeMenu();const a=b.dataset.a;a==='sync'?openSyncDialog():a==='export'?exportData():a==='cols'?resetCols():a==='clean'?deleteBlank():a==='trash'?openTrash():$('#importIn').click()};m._place()};
 
 const toDataURL=b=>new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(b)});
@@ -1057,10 +1105,10 @@ async function mergeRemote(d){
 }
 const syncShape=d=>JSON.stringify({projects:d.projects||[],deleted:d.deleted||{},images:d.images||{},title:d.title||'',order:d.order||null});
 let syncing=false,syncAgain=false,syncTimer,lastSync=0;
-function setSync(t,cls=''){const el=$('#syncState');el.textContent=t;el.className='sync '+cls;$('#foot').textContent=syncCfg()?'Synced to your private GitHub repo, so every device with sync turned on sees the same projects.':'Saved in this browser. Turn on GitHub sync (•••) to use it on all your devices, or Export a backup.'}
+function setSync(t,cls=''){const el=$('#syncState');el.innerHTML=(cls?'':icon('cloud',15))+esc(t);el.className='sync '+cls;$('#foot').textContent=syncCfg()?'Synced to your private GitHub repo, so every device with sync turned on sees the same projects.':'Saved in this browser. Turn on GitHub sync (•••) to use it on all your devices, or Export a backup.'}
 function scheduleSync(delay=2500){if(!syncCfg())return;clearTimeout(syncTimer);syncTimer=setTimeout(sync,delay)}
 async function sync(){
-  const c=syncCfg();if(!c){setSync('☁︎ Set up sync');return}
+  const c=syncCfg();if(!c){setSync('Set up sync');return}
   if(syncing){syncAgain=true;return}
   syncing=true;clearTimeout(syncTimer);setSync('Syncing…');
   try{
@@ -1103,7 +1151,7 @@ function openSyncDialog(){
   document.body.append(ov);
   ov.onclick=e=>{const a=e.target===ov?'cancel':e.target.closest('button')?.dataset.a;if(!a)return;
     if(a==='cancel')return ov.remove();
-    if(a==='off'){localStorage.removeItem('tracker-gh');ov.remove();setSync('☁︎ Set up sync');return toast('Sync turned off on this device')}
+    if(a==='off'){localStorage.removeItem('tracker-gh');ov.remove();setSync('Set up sync');return toast('Sync turned off on this device')}
     const repo=ov.querySelector('#ghRepo').value.trim().replace(/^https?:\/\/github\.com\//,'').replace(/\/$/,''),token=ov.querySelector('#ghTok').value.trim();
     if(!/^[\w.-]+\/[\w.-]+$/.test(repo))return alert('Enter the repo as username/repo-name');
     if(!token)return alert('Paste your access token');
